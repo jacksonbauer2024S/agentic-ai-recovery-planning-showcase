@@ -1,0 +1,5 @@
+warehouse_id,product_id,mean_per_period,sd_per_period
+W1,P1,60.0,6.0
+W2,P1,40.0,4.0
+W1,P2,36.0,3.6
+W2,P2,24.0,2.4

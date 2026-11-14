@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "dataset": "datasets/medium-brunel",
+  "scenario": "scenarios/medium-brunel/plant02_outage/",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "supplier_capacity[PLANT02] periods 14-27: 138 -> 0"
+    ],
+    "world_parameters": [
+      "supplier_capacity[PLANT02] periods 14-27: 138 -> 0"
+    ],
+    "belief_vs_truth": []
+  }
+}

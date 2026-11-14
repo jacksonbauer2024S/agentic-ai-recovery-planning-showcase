@@ -1,0 +1,14 @@
+{
+  "disruption_name": "Taiwan capacity loss",
+  "description": "Supplier B (Taiwan) loses 50% of its capacity in periods 3-8 (weeks 4-9, counting from 1).",
+  "start_period": 3,
+  "end_period": 8,
+  "known_from_period": 3,
+  "details": {
+    "disruption_type": "capacity_loss",
+    "supplier_id": "S2",
+    "product_id": null,
+    "impact_pct": 50,
+    "location": "Taiwan"
+  }
+}

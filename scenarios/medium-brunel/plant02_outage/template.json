@@ -1,0 +1,14 @@
+{
+  "disruption_name": "PLANT02 outage",
+  "description": "PLANT02 processes no orders on days 14-27 (periods numbered from 0); its families can also be made at PLANT03 (and PLANT10).",
+  "start_period": 14,
+  "end_period": 27,
+  "known_from_period": 14,
+  "details": {
+    "disruption_type": "capacity_loss",
+    "supplier_id": "PLANT02",
+    "product_id": null,
+    "impact_pct": 100,
+    "location": "PLANT02 (ships via PORT03)"
+  }
+}

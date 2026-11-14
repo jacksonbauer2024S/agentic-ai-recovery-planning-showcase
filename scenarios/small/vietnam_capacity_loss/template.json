@@ -1,0 +1,14 @@
+{
+  "disruption_name": "Vietnam capacity loss",
+  "description": "Supplier A (Vietnam) loses 40% of its capacity in periods 2-7 (weeks 3-8, counting from 1).",
+  "start_period": 2,
+  "end_period": 7,
+  "known_from_period": 2,
+  "details": {
+    "disruption_type": "capacity_loss",
+    "supplier_id": "S1",
+    "product_id": null,
+    "impact_pct": 40,
+    "location": "Vietnam"
+  }
+}

@@ -1,0 +1,5 @@
+warehouse_id,product_id,quantity
+W1,P1,180.0
+W2,P1,120.0
+W1,P2,108.0
+W2,P2,72.0

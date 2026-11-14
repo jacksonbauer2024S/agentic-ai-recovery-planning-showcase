@@ -1,0 +1,7 @@
+supplynetpy @ git+https://github.com/SupplyChainSimulation/SupplyNetPy.git@v0.5.1
+numpy
+scipy
+highspy==1.11.0
+pandas
+matplotlib
+pytest

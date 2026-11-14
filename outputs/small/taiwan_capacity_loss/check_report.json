@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "dataset": "datasets/small",
+  "scenario": "scenarios/small/taiwan_capacity_loss/",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[S2,P1] periods 3-8: 80 -> 40"
+    ],
+    "world_parameters": [
+      "offer_capacity[S2,P1] periods 3-8: 80 -> 40"
+    ],
+    "belief_vs_truth": []
+  }
+}

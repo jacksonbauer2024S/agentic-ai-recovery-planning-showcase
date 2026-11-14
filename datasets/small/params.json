@@ -1,0 +1,11 @@
+{
+  "period_length_days": 7,
+  "horizon_periods": 12,
+  "lookahead_periods": 4,
+  "planning_safety_factor": 1.0,
+  "currency": "USD",
+  "simulation": {
+    "runs": 50,
+    "seed": 42
+  }
+}

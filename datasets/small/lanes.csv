@@ -1,0 +1,7 @@
+supplier_id,warehouse_id,lead_time_periods,transport_cost_per_unit,source
+S1,W1,2,0.5,small dataset lead time
+S1,W2,3,0.8,generated
+S2,W1,3,0.4,small dataset lead time
+S2,W2,3,0.6,generated
+S3,W1,1,0.3,small dataset lead time
+S3,W2,1,0.2,generated

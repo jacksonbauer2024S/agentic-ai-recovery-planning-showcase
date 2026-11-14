@@ -1,0 +1,26 @@
+{
+  "ok": true,
+  "dataset": "datasets/medium-brunel",
+  "scenario": "scenarios/medium-brunel/plant03_capacity_loss/",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "supplier_capacity[PLANT03] periods 14-34: 1013 -> 709.1"
+    ],
+    "world_parameters": [
+      "supplier_capacity[PLANT03] periods 14-34: 1013 -> 709.1"
+    ],
+    "belief_vs_truth": []
+  }
+}

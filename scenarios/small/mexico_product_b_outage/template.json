@@ -1,0 +1,14 @@
+{
+  "disruption_name": "Mexico product B outage",
+  "description": "Supplier C (Mexico) cannot make product B in periods 4-7 (weeks 5-8, counting from 1).",
+  "start_period": 4,
+  "end_period": 7,
+  "known_from_period": 4,
+  "details": {
+    "disruption_type": "capacity_loss",
+    "supplier_id": "S3",
+    "product_id": "P2",
+    "impact_pct": 100,
+    "location": "Mexico"
+  }
+}

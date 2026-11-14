@@ -1,0 +1,6 @@
+supplier_id,product_id,unit_price,capacity_per_period
+S1,P1,11,60
+S2,P1,10,80
+S3,P1,13,50
+S1,P2,15,30
+S3,P2,17,40

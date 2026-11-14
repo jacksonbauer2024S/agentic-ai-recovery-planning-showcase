@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "dataset": "datasets/small",
+  "scenario": "scenarios/small/mexico_product_b_outage/",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[S3,P2] periods 4-7: 40 -> 0"
+    ],
+    "world_parameters": [
+      "offer_capacity[S3,P2] periods 4-7: 40 -> 0"
+    ],
+    "belief_vs_truth": []
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "disruption_name": "Plant 2115 capacity loss",
+  "description": "Plant 2115 (largest capacity) loses 60% of its capacity on days 14-34 (periods numbered from 0).",
+  "start_period": 14,
+  "end_period": 34,
+  "known_from_period": 14,
+  "details": {
+    "disruption_type": "capacity_loss",
+    "supplier_id": "PL2115",
+    "product_id": null,
+    "impact_pct": 60,
+    "location": "Plant 2115"
+  }
+}

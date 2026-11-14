@@ -1,0 +1,30 @@
+{
+  "ok": true,
+  "dataset": "datasets/small",
+  "scenario": "scenarios/small/vietnam_capacity_loss/",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[S1,P1] periods 2-7: 60 -> 36",
+      "offer_capacity[S1,P2] periods 2-7: 30 -> 18",
+      "supplier_capacity[S1] periods 2-7: 80 -> 48"
+    ],
+    "world_parameters": [
+      "offer_capacity[S1,P1] periods 2-7: 60 -> 36",
+      "offer_capacity[S1,P2] periods 2-7: 30 -> 18",
+      "supplier_capacity[S1] periods 2-7: 80 -> 48"
+    ],
+    "belief_vs_truth": []
+  }
+}

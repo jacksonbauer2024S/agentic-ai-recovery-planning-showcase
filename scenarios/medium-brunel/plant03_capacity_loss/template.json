@@ -1,0 +1,14 @@
+{
+  "disruption_name": "PLANT03 capacity loss",
+  "description": "PLANT03 (the only plant for ~75% of orders) loses 30% of its order capacity on days 14-34 (periods numbered from 0).",
+  "start_period": 14,
+  "end_period": 34,
+  "known_from_period": 14,
+  "details": {
+    "disruption_type": "capacity_loss",
+    "supplier_id": "PLANT03",
+    "product_id": null,
+    "impact_pct": 30,
+    "location": "PLANT03 (ships via PORT04)"
+  }
+}

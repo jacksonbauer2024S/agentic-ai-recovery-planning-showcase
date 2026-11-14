@@ -1,0 +1,54 @@
+{
+  "ok": true,
+  "dataset": "datasets/medium-supplygraph",
+  "scenario": "scenarios/medium-supplygraph/plant_2119_outage/",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PL2119,POP001L12P] periods 14-27: 105.041 -> 0",
+      "offer_capacity[PL2119,POP002L09P] periods 14-27: 14.8507 -> 0",
+      "offer_capacity[PL2119,POP500M24P] periods 14-27: 24.6659 -> 0",
+      "offer_capacity[PL2119,POV001L24P] periods 14-27: 133.69 -> 0",
+      "offer_capacity[PL2119,POV002L09P] periods 14-27: 47.167 -> 0",
+      "offer_capacity[PL2119,POV005L04P] periods 14-27: 30.0715 -> 0",
+      "offer_capacity[PL2119,POV500M24P] periods 14-27: 80.8939 -> 0",
+      "offer_capacity[PL2119,SOS001L12P] periods 14-27: 623.408 -> 0",
+      "offer_capacity[PL2119,SOS002L09P] periods 14-27: 396.553 -> 0",
+      "offer_capacity[PL2119,SOS003L04P] periods 14-27: 83.6621 -> 0",
+      "offer_capacity[PL2119,SOS005L04P] periods 14-27: 559.119 -> 0",
+      "offer_capacity[PL2119,SOS008L02P] periods 14-27: 38.2403 -> 0",
+      "offer_capacity[PL2119,SOS250M48P] periods 14-27: 32.607 -> 0",
+      "offer_capacity[PL2119,SOS500M24P] periods 14-27: 234.099 -> 0",
+      "supplier_capacity[PL2119] periods 14-27: 2404.07 -> 0"
+    ],
+    "world_parameters": [
+      "offer_capacity[PL2119,POP001L12P] periods 14-27: 105.041 -> 0",
+      "offer_capacity[PL2119,POP002L09P] periods 14-27: 14.8507 -> 0",
+      "offer_capacity[PL2119,POP500M24P] periods 14-27: 24.6659 -> 0",
+      "offer_capacity[PL2119,POV001L24P] periods 14-27: 133.69 -> 0",
+      "offer_capacity[PL2119,POV002L09P] periods 14-27: 47.167 -> 0",
+      "offer_capacity[PL2119,POV005L04P] periods 14-27: 30.0715 -> 0",
+      "offer_capacity[PL2119,POV500M24P] periods 14-27: 80.8939 -> 0",
+      "offer_capacity[PL2119,SOS001L12P] periods 14-27: 623.408 -> 0",
+      "offer_capacity[PL2119,SOS002L09P] periods 14-27: 396.553 -> 0",
+      "offer_capacity[PL2119,SOS003L04P] periods 14-27: 83.6621 -> 0",
+      "offer_capacity[PL2119,SOS005L04P] periods 14-27: 559.119 -> 0",
+      "offer_capacity[PL2119,SOS008L02P] periods 14-27: 38.2403 -> 0",
+      "offer_capacity[PL2119,SOS250M48P] periods 14-27: 32.607 -> 0",
+      "offer_capacity[PL2119,SOS500M24P] periods 14-27: 234.099 -> 0",
+      "supplier_capacity[PL2119] periods 14-27: 2404.07 -> 0"
+    ],
+    "belief_vs_truth": []
+  }
+}

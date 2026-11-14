@@ -1,0 +1,152 @@
+# Decision log and work record
+
+What was built, the decisions behind it (who made them), and what to keep in mind. Newest first.
+
+## 2026-11-13 (latest): disruptions become code edits, ready for the agentic build
+
+### What was done
+1. **Disruptions are no longer in the twin's code.** The documented operation (`operations.py`, `capacity_loss`) and the factor fields in `Network` were removed. A disruption is a scenario folder (`scenarios/<dataset>/<name>/`) with:
+   - `template.json`;
+   - an edited `optimization_engine.py` (planner's belief);
+   - an edited `world.py` (the truth);
+   - an optional `data/` copy.
+2. **`optimization_engine.py` rewritten with named highspy variables and constraints.** It has three parts:
+   - section 1: one parameter function per input, per period;
+   - section 2: an extra-constraint hook;
+   - section 3: the model.
+
+   Its solutions are identical to the old matrix LP; this was checked on all three datasets.
+3. **New `world.py`:** the real world's parameters, the supplier confirmation rule and one-off event processes. `simulation.py` reads all truth from it, so capacities, lead times, demand, prices and route closures can all change by period.
+4. **New `check.py` / `twin.cli check`:** deterministic gate before the skeptic. It runs:
+   - template, allowed-files, compile, import and signature checks;
+   - every parameter function evaluated for every ID and period, giving a factual change list (also written to `sim_results.json` as `model_changes`) and a belief-vs-truth list;
+   - value checks;
+   - a one-run test simulation.
+
+   An infeasible edit is reported with the HiGHS IIS constraint names.
+5. **Recovery uses the edited model from `known_from_period`** (default: the disruption start), so a late discovery can be tested.
+6. **Results** record `model_version`, the content hashes of the four model files that ran.
+7. **The 7 demonstration disruptions were rewritten as scenario folders.** `datasets/*/disruptions/` was removed, and the adapters no longer write templates; the data files are byte-identical. `AGENT_GUIDE.md` is the modeler's contract.
+8. **Tests: 28.** They include eight disruptions of shapes the twin has no code for, plus bad-edit and infeasibility checks.
+
+### Decisions made by the user
+| Topic | Decision |
+|---|---|
+| How disruptions enter | the agent changes the code; possible disruptions are not listed in the twin |
+| Simulation side | the agent edits a separate world-model file too (the skeptic reviews both) |
+| LP form | named model with highspy (same HiGHS solver) |
+
+### Decisions I made (change any of them)
+| Topic | Choice |
+|---|---|
+| Editable surface | parameter functions + `extra_constraints` (engine); parameter functions + `confirm_orders` + `extra_processes` (world). `solve_window` and `simulation.py` are mechanics, not edited for a disruption (edits there show up in `changed_functions`) |
+| Scenario files | full copies of the base files (like a branch), not patches |
+| Holding cost and penalty | one value per product (no period argument); everything else per period |
+| Warehouse capacity in the simulation | not enforced (the LP plans within it); a loss of space is modeled by removing stock in `extra_processes` |
+| Time-varying lead time in the simulation | the lead time of the period in which the supplier ships |
+| New suppliers / lanes | through an optional `data/` copy in the scenario folder |
+| Check outcome | errors block; changes outside the window, belief ≠ truth and unchanged files are warnings for the skeptic |
+
+### Things to keep in mind
+- **medium-supplygraph results moved slightly.**
+  - Nominal: lost units are unchanged; cost moved by $29 out of $7.7M.
+  - Recovery: lost units moved by 0.2% (plant 2115) and 0.01% (plant 2119).
+  - This is HiGHS choosing a different solution among plans with the same cost (the model has many ties). Small and Brunel are identical, order for order.
+- **medium-supplygraph runs take about 115 s** instead of 70 s, because building named models costs more than the matrix form.
+- **The base files are frozen into each scenario** when it is created. After a base change, re-create the scenarios or merge the change into them.
+- **Requirement 15 (operations).** The project requirements describe changes "through a documented set of operations". Here, those operations are the editable functions and their rules in `AGENT_GUIDE.md`, not a list of disruption types.
+- **git is not initialized yet.** The architecture needs it: base on main, one branch per scenario, commits only by the orchestrator.
+
+## 2026-11-13 (later): medium split into two datasets, Brunel added, supplier confirmation, "do nothing" redefined
+
+### What was done
+1. **Renamed** `medium` → `medium-supplygraph` (folder, adapter output, tests, docs, results). "Medium" is now a difficulty level with two datasets.
+2. **Added `medium-brunel`** (`adapters/brunel.py`): the Brunel logistics dataset converted to the same format. Assumptions: `datasets/medium-brunel/ASSUMPTIONS.md`.
+3. **Fixed a model–simulation mismatch on shared capacity.** The simulation gave each product node of a plant the plant's whole shared capacity, so a planner that did not know the real capacity could be over-delivered. Now **suppliers confirm each period's orders up to their real capacity** (per product and shared: exactly the LP's limits) and refuse the rest (`simulation.confirm_orders`; refused units are reported as `refused_units_mean`). This replaces the earlier behavior where excess orders queued at the supplier.
+4. **"Do nothing" redefined** (user decision): it replays the nominal scenario's orders of the same run and never reacts. With refusals visible, the previous "do nothing" (a rolling planner unaware of the disruption) recovered on its own, which made it a hidden recovery.
+5. **Tests**: 17 (added: suppliers confirm at most real capacity; Brunel dataset loads). All datasets re-run; README results updated.
+
+### Decisions made by the user (Brunel)
+| Topic | Decision |
+|---|---|
+| Unit | 1 unit = 1 order (Brunel capacity is in orders per day) |
+| Products | 20 product families (orders grouped by allowed plants, VMI rules included) |
+| Demand points | the 9 largest customers + "all other customers", all at PORT09 |
+| Demand | snapshot orders scaled so the PLANT03-only family uses 85% of PLANT03 (1,155 orders/day in total) |
+| Demand variability | sd = sqrt(mean) (Poisson-like) |
+| Do nothing | replay the nominal plan, no reaction |
+
+### Decisions I made (Brunel; change any of them)
+| Topic | Choice |
+|---|---|
+| Price per order | plant's warehouse cost per unit × family's average units per order |
+| Freight and lead time | cheapest carrier option from the plant's port to PORT09, valued at all real order weights; lead = its transit days (at least 1) |
+| PLANT16 | at the destination port (historical customer pickups): freight $0, lead 1 day |
+| Holding, penalty, starting stock | same rules as medium-supplygraph (25%/year of order value; 3× order value; 7 days) |
+| Lookahead | 21 days (PLANT02's cheapest lane takes 14 days) |
+| Disruptions | PLANT03 −30% days 14–34; PLANT02 outage days 14–27 |
+
+### Things to keep in mind
+- **Brunel has little supplier choice**: about 75% of orders can only go to PLANT03, so its capacity loss cannot be rerouted (do nothing ≈ recovery); the PLANT02 outage is fully recovered by moving volume to PLANT03/PLANT10.
+- **medium-supplygraph now shows almost no recovery gain**, because there is no spare capacity at other plants (capacity = average production). The earlier gap partly came from the queueing behavior that has now been fixed.
+
+## 2026-11-13: first build of the twin (small + medium)
+
+### What was done
+1. **Package `digital_twin/`** created next to `rp_supplynetpy_lp/` (kept as a reference). Modules: schema, operations, optimization engine, rolling planner, demand, SupplyNetPy simulation, scenarios, metrics, figure, command line (see README).
+2. **Small dataset** (`adapters/generated.py`): the earlier generated small example extended to 2 products, 3 suppliers, 2 warehouses, shared supplier caps, 12 weekly periods, 3 disruption templates. Assumptions: `datasets/small/ASSUMPTIONS.md`.
+3. **Medium dataset** (`adapters/supplygraph.py`): SupplyGraph transformed to 40 products, 25 plants, 13 storage locations, 2,755 routes, 56 daily periods, 2 disruption templates. Assumptions: `datasets/medium-supplygraph/ASSUMPTIONS.md`.
+4. **Runs**: all five disruptions run (small 50 runs, medium 10 runs); results and figures in `outputs/`.
+5. **Tests**: 15 tests (data checks, operations, LP capacities, recovery beats do nothing, repeatability, independence from worker count). Full command-line runs give byte-identical `sim_results.json`.
+
+### Decisions made by the user
+| Topic | Decision |
+|---|---|
+| Base data | SupplyGraph for medium; generated data (the earlier example's logic) for small |
+| Demand | one real day as the mean: **30 Mar 2023**, randomized each period |
+| Demand variability | each product's historical standard deviation (normal, cut off at zero) |
+| Shortages | lost sales, at every level |
+| Capacity structure | optional cap per supplier–product **and** optional total per supplier |
+| Capacity value (medium) | product's average daily production split evenly across its plants (no headroom) |
+| Warehouses | 2 in small; the 13 storage locations in medium; no transfers until the hard level |
+| Demand split (medium) | by the number of the product's plants feeding each storage location |
+| Lanes (medium) | any plant → any storage location; recorded link cheapest and fastest, others generated |
+| Prices, lead times | generated, everything recorded in an `.md` |
+| Re-planning | every period (rolling) |
+| Simulator | SupplyNetPy |
+| Disruptions | plant (supplier) capacity loss only for now |
+| Horizon (medium) | 8 weeks (56 days), 2-week (14-day) lookahead |
+
+### Decisions I made (defaults; change any of them)
+| Topic | Choice | Where |
+|---|---|---|
+| Small size | 2 products (B made only by Vietnam and Mexico), 60/40 demand split, shared caps S1 80 and S3 70 per week | `adapters/generated.py` |
+| Small variability | sd = 10% of mean | same |
+| Planning buffer | planner plans for mean + 1.0 × sd (`planning_safety_factor`) | both `params.json` |
+| Medium starting stock | 7 days of mean demand | `adapters/supplygraph.py` |
+| Medium prices etc. | base price $1–5, supplier price ×0.95–1.10, holding 25%/year, penalty 3× price, recorded-lane lead 1–2 days, other lanes +1–3 days, transport $0.03 (+$0.03 per extra day) | same, seed 2026 |
+| Medium runs | 10 per scenario (50 for small) | `params.json` |
+| Products sold but never produced | SO0001L12P, SO0002L09P, SO0005L04P (15 units on the base day) left out of demand: capacity is zero under the rule | `ASSUMPTIONS.md` |
+| Demand correlation | one shock per product per period shared by all its warehouses (keeps the product's sd) | `twin/demand.py` |
+| Period numbering | periods start at 0; templates say so | templates |
+| Code location | `final_project/digital_twin/` | |
+
+### Problems found and fixed during the build
+| Problem | Fix |
+|---|---|
+| SupplyNetPy's demand node rejects zero-unit orders | zero draws are floored at 1e-6 units |
+| SupplyNetPy calls arrival/quantity functions once at construction | both are written as functions of the clock (no hidden state) |
+| Lost customer orders are not in `demand_received` | demand = received + lost (as in the earlier example) |
+| Arrivals and planning at the same timestamp had no defined order | lead times shortened by 0.02 days; planner runs at +0.01 days |
+| **Simulation and model disagreed on capacity loss**: the supplier's store still held a full period of output when the loss started, so the unaware planner collected units the aware planner believed did not exist (recovery looked worse than doing nothing for the Mexico outage) | at the start of each disrupted period, stock above capacity × factor is removed (`Inventory.destroy`), so the supplier ships at most what the planner assumes |
+| Medium runs took 21 s each | runs execute in parallel worker processes (spawn); results are identical for any worker count |
+| Runtime in `sim_results.json` broke byte-identical repeats | runtime is printed only |
+
+### Things to keep in mind
+- **Medium has little spare capacity.** Capacity equals average production, so total capacity is 1.05× base-day demand and several products are short even without a disruption (nominal fill 90.6%). Re-planning therefore recovers only part of a plant's loss. Adding headroom (for example 15%) would show recovery more clearly; it would be a new decision.
+- **Products with no sales on the base day (10 of 40) have no demand** in the twin.
+- **Recovery can cost less than nominal** (small Taiwan case): the planner buys less from the disrupted supplier and holds slightly less stock; lost units are nearly the same.
+- **Do nothing keeps losing after the disruption ends** (small Taiwan case): the unaware planner keeps ordering full volumes, orders queue at the disrupted supplier, and the queue takes weeks to clear.
+
+### Next steps (not built)
+SQLite store and agent interface, more disruption types, warehouse transfers, hard level, possibly capacity headroom for medium.

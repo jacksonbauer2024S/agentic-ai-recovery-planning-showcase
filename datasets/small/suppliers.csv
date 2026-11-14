@@ -1,0 +1,4 @@
+supplier_id,name,country,region,total_capacity_per_period
+S1,Supplier A,Vietnam,Southeast Asia,80
+S2,Supplier B,Taiwan,East Asia,
+S3,Supplier C,Mexico,North America,70
