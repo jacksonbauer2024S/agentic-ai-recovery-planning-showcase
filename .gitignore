@@ -9,3 +9,9 @@ venv/
 .vscode/
 .idea/
 .DS_Store
+
+# Secrets and local agent working files
+.env
+.env.*
+!.env.example
+work/
