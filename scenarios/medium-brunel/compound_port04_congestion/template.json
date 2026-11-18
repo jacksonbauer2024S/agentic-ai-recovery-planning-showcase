@@ -1,0 +1,24 @@
+{
+  "disruption_name": "PORT04 congestion",
+  "description": "PORT04 is congested from day 15 to day 28 (counting from 1): shipments from all seven plants that ship via PORT04 (PLANT03, 08, 09, 11, 12, 13, 19) take 5 extra days and freight costs 50% more.",
+  "start_period": 14,
+  "end_period": 27,
+  "known_from_period": 14,
+  "details": {
+    "disruption_type": "compound",
+    "components": [
+      "lead_time +5 days",
+      "transport_cost x1.5"
+    ],
+    "suppliers": [
+      "PLANT03",
+      "PLANT08",
+      "PLANT09",
+      "PLANT11",
+      "PLANT12",
+      "PLANT13",
+      "PLANT19"
+    ],
+    "location": "PORT04"
+  }
+}

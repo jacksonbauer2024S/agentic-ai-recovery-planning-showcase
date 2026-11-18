@@ -1,0 +1,17 @@
+{
+  "disruption_name": "PLANT03 outage with PLANT01 backup",
+  "description": "PLANT03 is shut down from day 15 to day 28 (counting from 1). PLANT01 is qualified as an emergency source for F01 from day 18, at a 25% price premium and up to 400 orders per day.",
+  "start_period": 14,
+  "end_period": 27,
+  "known_from_period": 14,
+  "details": {
+    "disruption_type": "compound",
+    "components": [
+      "PLANT03 outage periods 14-27",
+      "new offer PLANT01/F01 from period 17"
+    ],
+    "supplier_id": "PLANT03",
+    "backup_supplier": "PLANT01",
+    "product_id": "F01"
+  }
+}

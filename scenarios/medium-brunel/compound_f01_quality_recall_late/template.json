@@ -1,0 +1,17 @@
+{
+  "disruption_name": "F01 quality recall, discovered late",
+  "description": "On day 11 (counting from 1) half of the F01 stock at every customer point is found defective and destroyed, and PLANT03's F01 line runs at half the plant's capacity from day 11 to day 20 while it is inspected. The planner only learns of it on day 14.",
+  "start_period": 10,
+  "end_period": 19,
+  "known_from_period": 13,
+  "details": {
+    "disruption_type": "compound",
+    "components": [
+      "50% of F01 stock destroyed at period 10",
+      "PLANT03/F01 capped at 506.5/day periods 10-19"
+    ],
+    "supplier_id": "PLANT03",
+    "product_id": "F01",
+    "discovered_period": 13
+  }
+}

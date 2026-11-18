@@ -1,0 +1,57 @@
+{
+  "ok": true,
+  "dataset": "datasets/medium-brunel",
+  "scenario": "scenarios/medium-brunel/compound_plant03_typhoon_rebound/",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed demand_forecast",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed demand_mean",
+        "changed demand_sd",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "demand_forecast[C01,F01] periods 21-34: 34.3423 -> 43.7849",
+      "demand_forecast[C02,F01] periods 21-34: 83.7633 -> 107.507",
+      "demand_forecast[C03,F01] periods 21-34: 100.56 -> 129.203",
+      "demand_forecast[C04,F01] periods 21-34: 96.2034 -> 123.575",
+      "demand_forecast[C05,F01] periods 21-34: 88.1361 -> 113.154",
+      "demand_forecast[C06,F01] periods 21-34: 77.7897 -> 99.7946",
+      "demand_forecast[C07,F01] periods 21-34: 38.5786 -> 49.2362",
+      "demand_forecast[C08,F01] periods 21-34: 62.7243 -> 80.3532",
+      "demand_forecast[C09,F01] periods 21-34: 24.1199 -> 30.6468",
+      "demand_forecast[COTH,F01] periods 21-34: 340.541 -> 439.833",
+      "supplier_capacity[PLANT03] periods 10-20: 1013 -> 607.8"
+    ],
+    "world_parameters": [
+      "demand_mean[C01,F01] periods 21-34: 28.9608 -> 37.649",
+      "demand_mean[C02,F01] periods 21-34: 75.0974 -> 97.6266",
+      "demand_mean[C03,F01] periods 21-34: 91.0196 -> 118.325",
+      "demand_mean[C04,F01] periods 21-34: 86.8823 -> 112.947",
+      "demand_mean[C05,F01] periods 21-34: 79.2347 -> 103.005",
+      "demand_mean[C06,F01] periods 21-34: 69.4557 -> 90.2924",
+      "demand_mean[C07,F01] periods 21-34: 32.8473 -> 42.7015",
+      "demand_mean[C08,F01] periods 21-34: 55.2887 -> 71.8753",
+      "demand_mean[C09,F01] periods 21-34: 19.6833 -> 25.5883",
+      "demand_mean[COTH,F01] periods 21-34: 322.58 -> 419.354",
+      "demand_sd[C01,F01] periods 21-34: 5.3815 -> 6.13585",
+      "demand_sd[C02,F01] periods 21-34: 8.6659 -> 9.88065",
+      "demand_sd[C03,F01] periods 21-34: 9.5404 -> 10.8777",
+      "demand_sd[C04,F01] periods 21-34: 9.3211 -> 10.6277",
+      "demand_sd[C05,F01] periods 21-34: 8.9014 -> 10.1492",
+      "demand_sd[C06,F01] periods 21-34: 8.334 -> 9.50222",
+      "demand_sd[C07,F01] periods 21-34: 5.7313 -> 6.53469",
+      "demand_sd[C08,F01] periods 21-34: 7.4356 -> 8.47789",
+      "demand_sd[C09,F01] periods 21-34: 4.4366 -> 5.0585",
+      "demand_sd[COTH,F01] periods 21-34: 17.9605 -> 20.4781",
+      "supplier_capacity[PLANT03] periods 10-20: 1013 -> 607.8"
+    ],
+    "belief_vs_truth": []
+  }
+}

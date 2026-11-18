@@ -1,0 +1,15 @@
+{
+  "disruption_name": "Peak season with freight crunch",
+  "description": "From day 22 to day 42 (counting from 1) demand is 25% higher for every family and customer; at the same time all freight costs 40% more and PLANT02's ocean shipments take 20 days instead of 14.",
+  "start_period": 21,
+  "end_period": 41,
+  "known_from_period": 21,
+  "details": {
+    "disruption_type": "compound",
+    "components": [
+      "demand +25% all",
+      "transport_cost x1.4 all lanes",
+      "PLANT02 lead time 14 -> 20"
+    ]
+  }
+}
