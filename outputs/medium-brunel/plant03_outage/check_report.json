@@ -1,0 +1,42 @@
+{
+  "ok": true,
+  "dataset": "datasets/medium-brunel",
+  "scenario": "scenarios/medium-brunel/plant03_outage",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PLANT03,F01] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F02] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F03] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F05] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F06] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F08] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F10] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F16] periods 14-27: None -> 0",
+      "supplier_capacity[PLANT03] periods 14-27: 1013 -> 0"
+    ],
+    "world_parameters": [
+      "offer_capacity[PLANT03,F01] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F02] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F03] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F05] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F06] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F08] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F10] periods 14-27: None -> 0",
+      "offer_capacity[PLANT03,F16] periods 14-27: None -> 0",
+      "supplier_capacity[PLANT03] periods 14-27: 1013 -> 0"
+    ],
+    "belief_vs_truth": []
+  }
+}

@@ -1,0 +1,15 @@
+{
+  "disruption_name": "PLANT03 complete shutdown",
+  "description": "PLANT03 is completely shut down for all of its products from day 15 to day 28, counting days from 1.",
+  "start_period": 14,
+  "end_period": 27,
+  "known_from_period": null,
+  "details": {
+    "disruption_type": "outage",
+    "supplier_id": "PLANT03",
+    "product_id": null,
+    "warehouse_id": null,
+    "impact_pct": 100.0,
+    "location": null
+  }
+}
