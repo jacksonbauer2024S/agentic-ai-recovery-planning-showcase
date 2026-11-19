@@ -5,6 +5,8 @@ Run from the repository root:  python -m pytest -q tests/test_ui.py
 """
 import json
 import sys
+import threading
+import time
 from pathlib import Path
 
 import pytest
@@ -22,16 +24,41 @@ from test_modeler import cap_edit, parse_reply, reply  # noqa: E402
 APP = str(ROOT / "ui" / "app.py")
 
 
+def wait_for_job(at, timeout=300):
+    """Agent calls run in the background; rerun the page (as the timer does every second) until the job is done."""
+    t0 = time.time()
+    while at.session_state.job is not None:
+        assert time.time() - t0 < timeout, "background job did not finish"
+        time.sleep(0.2)
+        at.run(timeout=timeout)
+    return at
+
+
 @pytest.fixture
 def fake_llm(monkeypatch, tmp_path):
     """One scripted conversation: a question, then a clear reading, then a correct draft."""
     question = parse_reply(fields={"start_period": None, "end_period": None}, quotes={"start_period": "", "end_period": ""},
                            missing=["start_period", "end_period"], questions=["Which periods are affected?"])
-    fake = FakeLLM([question, parse_reply(), reply(cap_edit("optimization_engine.py"), cap_edit("world.py"))])
+    fake = HeldLLM([question, parse_reply(), reply(cap_edit("optimization_engine.py"), cap_edit("world.py"))])
     monkeypatch.setattr(modeler_mod, "LLMClient", lambda role="modeler", *a, **k: fake)
     monkeypatch.setenv("TWIN_WORK", str(tmp_path / "work"))
     monkeypatch.setenv("VT_ARC_API_KEY", "test-key")
-    return fake
+    yield fake
+    fake.release.set()          # never leave a background job waiting after the test
+
+
+class HeldLLM(FakeLLM):
+    """Scripted replies; the draft call (the third) waits until released, so the test can look at the page while
+    the modeler is still working."""
+
+    def __init__(self, replies):
+        super().__init__(replies)
+        self.release = threading.Event()
+
+    def chat(self, messages, **kw):
+        if len(self.calls) == 2:
+            self.release.wait(30)
+        return super().chat(messages, **kw)
 
 
 def test_first_page_renders():
@@ -46,18 +73,30 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
     at.run()
     at.selectbox(key="dataset_label").set_value("Small example").run()
     at.text_area[0].input("Our supplier in Taiwan lost half its capacity.").run()
-    at.button[0].click().run()                                   # "Send to the modeler" -> parse -> question
+    at.button[0].click().run()                                   # "Send to the modeler" -> parse job starts
+    assert at.session_state.stage == "parsing"
+    assert any("elapsed" in i.value for i in at.info)            # the live timer is on the page
+    wait_for_job(at)                                             # -> question
     assert not at.exception, at.exception
     assert at.session_state.stage == "clarify"
     assert any("Which periods" in m.markdown[0].value for m in at.chat_message)
 
     at.text_area[0].input("periods 3 to 8").run()
     at.button(key="FormSubmitter:answer-Send answer").click().run()   # answer -> parse -> ready
+    wait_for_job(at)
     assert at.session_state.stage == "confirm"
     assert "S2" in at.session_state.parse.confirmation_text
 
     approve = next(b for b in at.button if b.label == "Approve")
-    approve.click().run()                                        # approve -> draft -> checks
+    approve.click().run()                                        # approve -> draft starts in the background
+    assert at.session_state.stage == "drafting"
+    at.run()                                                     # the next refresh, while the modeler still works
+    assert at.session_state.job is not None
+    assert not any(b.label == "Approve" for b in at.button)      # the pop-up is closed: the main page is shown
+    assert any("Approved disruption" in m.value for m in at.success)
+    assert any("elapsed" in i.value and "since approval" in i.value for i in at.info)   # the live timer
+    fake_llm.release.set()
+    wait_for_job(at)                                             # -> checks done
     assert not at.exception, at.exception
     assert at.session_state.stage == "drafted"
     res = at.session_state.result
@@ -67,7 +106,9 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
 
     run = next(b for b in at.button if b.label == "Run full simulation")
     run.click().run(timeout=300)
+    wait_for_job(at)
     assert not at.exception, at.exception
+    assert any("Time taken since approval" in c.value for c in at.caption)
     r = at.session_state.run["results"]
     assert r["scenarios"]["recovery"]["fill_rate_mean"] > r["scenarios"]["do_nothing"]["fill_rate_mean"]
     assert len(fake_llm.calls) == 3                              # reruns never repeated an LLM call

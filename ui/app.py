@@ -11,8 +11,11 @@ HOW TO READ THIS FILE
     "drafted"   the modeler's edit: status, what changed (from the twin's check), warnings, one-run preview, diff
   After a draft, "Run full simulation" runs the twin (nominal / do nothing / re-planned) and shows the results.
 
-  The LLM calls are slow (one to several minutes), so each one runs once inside a spinner and its result is kept in
-  session_state; Streamlit's reruns never repeat a call.
+  The LLM calls and the simulation are slow (seconds to minutes). Each one runs as a background job (a thread), so
+  the page itself finishes at once: after "Approve" the pop-up closes and the main page shows the approved
+  disruption and a live timer. The timer is a fragment that reruns every second (`job_progress`); when the job is
+  done it hands the result to the job's finish function and reruns the page. Jobs start only from button clicks,
+  so a rerun never starts a call twice.
 
   Not built yet (shown as notes on the page): the skeptic review, the orchestrator's commit, the interpreter.
   The full simulation runs the twin's command line in a subprocess, which is what the orchestrator will do.
@@ -25,6 +28,7 @@ import re
 import subprocess
 import sys
 import time
+from concurrent.futures import Future, ThreadPoolExecutor
 from pathlib import Path
 
 import pandas as pd
@@ -65,7 +69,7 @@ def reset() -> None:
         if k != "dataset_label":
             del st.session_state[k]
     st.session_state.update(stage="describe", report="", answers=[], parse=None, template=None, result=None,
-                            run=None, log=[], timings={})
+                            run=None, log=[], timings={}, job=None, approved_at=None)
 
 
 if "stage" not in st.session_state:
@@ -78,12 +82,43 @@ def say(role: str, text: str) -> None:
     S.log.append((role, text))
 
 
-def timed(label: str, fn, *args, **kw):
-    t0 = time.time()
-    try:
-        return fn(*args, **kw)
-    finally:
-        S.timings[label] = round(time.time() - t0, 1)
+def clock(seconds: float) -> str:
+    """84.2 -> '1:24'."""
+    m, sec = divmod(int(seconds), 60)
+    return f"{m}:{sec:02d}"
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Background jobs with a live timer
+# ---------------------------------------------------------------------------------------------------------------
+@st.cache_resource
+def _executor() -> ThreadPoolExecutor:
+    """One thread pool for the whole server; jobs never call Streamlit themselves."""
+    return ThreadPoolExecutor(max_workers=4, thread_name_prefix="agent-job")
+
+
+def start_job(name: str, label: str, on_done, fn, *args, **kw) -> None:
+    """Run fn(*args, **kw) in the background; on_done(future) runs on the page once it finishes."""
+    S.job = {"name": name, "label": label, "on_done": on_done, "start": time.time(),
+             "future": _executor().submit(fn, *args, **kw)}
+
+
+@st.fragment(run_every=1)
+def job_progress() -> None:
+    """Live timer while a job runs (this fragment alone reruns every second); hands over the result when done."""
+    job = S.get("job")
+    if not job:
+        return
+    elapsed = time.time() - job["start"]
+    fut: Future = job["future"]
+    if not fut.done():
+        since = f"  ·  {clock(time.time() - S.approved_at)} since approval" if S.approved_at else ""
+        st.info(f"⏱ **{clock(elapsed)}** elapsed  ·  {job['label']}{since}")
+        return
+    S.timings[job["name"]] = round(elapsed, 1)
+    S.job = None
+    job["on_done"](fut)
+    st.rerun()                 # the whole page, to show the result
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -120,16 +155,26 @@ def changes_table(lines: list[str]) -> pd.DataFrame:
 # ---------------------------------------------------------------------------------------------------------------
 # Agent calls (each runs once; results stay in session_state)
 # ---------------------------------------------------------------------------------------------------------------
-def run_parse() -> None:
+def start_parse() -> None:
+    """Send the report (plus any answers or corrections) to the modeler."""
     mod = Modeler(work=WORK)
-    with st.spinner("The modeler is reading your description. This usually takes 1 to 3 minutes..."):
-        try:
-            res = timed(f"understanding (round {len(S.answers) + 1})", mod.parse, S.report, ROOT / S.dataset,
-                        answers=S.answers, previous_template=S.template)
-        except (LLMUnavailable, LLMError) as e:
-            say("assistant", f"The language model could not be reached: {e}")
-            S.stage = "describe" if not S.answers else "clarify"
-            return
+    start_job(f"understanding (round {len(S.answers) + 1})",
+              "The modeler is reading your description (usually 1 to 3 minutes).", finish_parse,
+              mod.parse, S.report, ROOT / S.dataset, answers=list(S.answers), previous_template=S.template)
+    S.stage = "parsing"
+
+
+def finish_parse(fut: Future) -> None:
+    try:
+        res = fut.result()
+    except (LLMUnavailable, LLMError) as e:
+        say("assistant", f"The language model could not be reached: {e}")
+        S.stage = "describe" if not S.answers else "clarify"
+        return
+    except Exception as e:                    # any other failure is reported, never hidden (requirement 8)
+        say("assistant", f"Reading the description failed: {type(e).__name__}: {e}")
+        S.stage = "stopped"
+        return
     S.parse, S.template = res, res.template
     if res.status == "needs_clarification":
         if len(S.answers) >= MAX_CLARIFY_ROUNDS:
@@ -145,11 +190,21 @@ def run_parse() -> None:
         S.stage = "confirm"
 
 
-def run_draft() -> None:
+def start_draft() -> None:
     mod = Modeler(work=WORK)
-    with st.spinner("The modeler is changing the planning model and the simulation, then the automatic checks run. "
-                    "This usually takes 1 to 3 minutes..."):
-        res = timed("model change and checks", mod.draft, S.template, ROOT / S.dataset)
+    start_job("model change and checks",
+              "The modeler is changing the planning model and the simulation; then the automatic checks run "
+              "(usually 1 to 3 minutes).", finish_draft, mod.draft, S.template, ROOT / S.dataset)
+    S.stage = "drafting"
+
+
+def finish_draft(fut: Future) -> None:
+    try:
+        res = fut.result()
+    except Exception as e:
+        say("assistant", f"The model change failed: {type(e).__name__}: {e}")
+        S.stage = "stopped"
+        return
     save_result(res)
     S.result = res
     kind, text = STATUS.get(res.status, ("info", res.status))
@@ -157,18 +212,26 @@ def run_draft() -> None:
     S.stage = "drafted"
 
 
-def run_simulation() -> None:
+def start_simulation() -> None:
     res = S.result
     out = WORK / "runs" / Path(S.dataset).name / Path(res.draft_folder).parent.name / "sim_results.json"
     cmd = [sys.executable, "-m", "twin.cli", "run", "--dataset", str(ROOT / S.dataset),
            "--scenario", res.draft_folder, "--out", str(out)]
-    with st.spinner("Simulating normal conditions, doing nothing, and re-planning (several runs each)..."):
-        t0 = time.time()
-        p = subprocess.run(cmd, cwd=ROOT, capture_output=True, text=True)
-        S.timings["full simulation"] = round(time.time() - t0, 1)
+    S.sim_out = str(out)
+    start_job("full simulation", "Simulating normal conditions, doing nothing, and re-planning (several runs each).",
+              finish_simulation, subprocess.run, cmd, cwd=ROOT, capture_output=True, text=True)
+
+
+def finish_simulation(fut: Future) -> None:
+    try:
+        p = fut.result()
+    except Exception as e:
+        S.run = {"error": f"{type(e).__name__}: {e}"}
+        return
     if p.returncode != 0:
         S.run = {"error": (p.stderr or p.stdout)[-3000:]}
         return
+    out = Path(S.sim_out)
     S.run = {"path": str(out), "results": json.loads(out.read_text()), "png": str(out.with_name("twin_results.png"))}
 
 
@@ -194,13 +257,14 @@ def confirm_dialog() -> None:
         out.parent.mkdir(parents=True, exist_ok=True)
         out.write_text(json.dumps(res.template, indent=2) + "\n")
         say("user", "Approved.")
-        S.stage = "drafting"
-        st.rerun()
+        S.approved_at = time.time()
+        start_draft()
+        st.rerun()             # finishes at once: the pop-up closes and the main page shows the timer
     correction = st.text_input("Or describe what is wrong:", key="correction")
     if c2.button("Send correction", use_container_width=True, disabled=not correction.strip()):
         S.answers.append(correction.strip())
         say("user", correction.strip())
-        S.stage = "parsing"
+        start_parse()
         st.rerun()
 
 
@@ -224,7 +288,7 @@ with st.sidebar:
     st.caption("Language model: " + ("connected (key set)" if cfg.api_key else "**no API key**: add VT_ARC_API_KEY "
                                                                                "to .env"))
     if S.timings:
-        st.caption("Time taken: " + " · ".join(f"{k} {v:g} s" for k, v in S.timings.items()))
+        st.caption("Time taken: " + " · ".join(f"{k} {clock(v)}" for k, v in S.timings.items()))
     if st.button("Start over", use_container_width=True):
         reset()
         st.rerun()
@@ -253,13 +317,12 @@ if S.stage == "describe":
     if st.button("Send to the modeler", type="primary", disabled=not report.strip()):
         S.report = report.strip()
         say("user", S.report)
-        S.stage = "parsing"
+        start_parse()
         st.rerun()
 
-# ---- parse (after a report, an answer or a correction)
+# ---- parse running (after a report, an answer or a correction)
 if S.stage == "parsing":
-    run_parse()
-    st.rerun()
+    job_progress()
 
 # ---- 2. clarify
 if S.stage == "clarify":
@@ -268,7 +331,7 @@ if S.stage == "clarify":
         if st.form_submit_button("Send answer", type="primary") and ans.strip():
             S.answers.append(ans.strip())
             say("user", ans.strip())
-            S.stage = "parsing"
+            start_parse()
             st.rerun()
 
 # ---- 3. approve
@@ -278,9 +341,11 @@ if S.stage == "confirm":
         st.rerun()
 
 # ---- 4. model change
+if S.stage in ("drafting", "drafted") and S.parse is not None:
+    st.success("**Approved disruption:** " + S.parse.confirmation_text)
+
 if S.stage == "drafting":
-    run_draft()
-    st.rerun()
+    job_progress()
 
 if S.stage == "drafted":
     res = S.result
@@ -333,10 +398,18 @@ if S.stage == "drafted":
 
     # ---- 5. simulate
     st.divider()
+    done = [f"{k} {clock(S.timings[k])}" for k in ("model change and checks", "full simulation") if k in S.timings]
+    if done:
+        st.caption("⏱ Time taken since approval: " + " · ".join(done)
+                   + f"  ·  total {clock(sum(S.timings[k] for k in ('model change and checks', 'full simulation') if k in S.timings))}")
     if res.status == "ready_for_review":
-        if st.button("Run full simulation", type="primary", disabled=bool(S.run and "results" in S.run)):
-            run_simulation()
+        running = bool(S.job)
+        if st.button("Run full simulation", type="primary",
+                     disabled=running or bool(S.run and "results" in S.run)):
+            start_simulation()
             st.rerun()
+        if running:
+            job_progress()
     if S.run and "error" in S.run:
         st.error("The simulation failed:")
         st.code(S.run["error"])
