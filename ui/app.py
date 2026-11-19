@@ -10,6 +10,8 @@ HOW TO READ THIS FILE
                 (requirement 10)
     "drafted"   the modeler's edit: status, what changed (from the twin's check), warnings, one-run preview, diff
   After a draft, "Run full simulation" runs the twin (nominal / do nothing / re-planned) and shows the results.
+  Two more tabs show the selected supply chain: its data tables, and a network picture (ui/data_views.py) in
+  which the suppliers changed by the current draft are marked.
 
   The LLM calls and the simulation are slow (seconds to minutes). Each one runs as a background job (a thread), so
   the page itself finishes at once: after "Approve" the pop-up closes and the main page shows the approved
@@ -42,6 +44,8 @@ from agents.config import settings  # noqa: E402
 from agents.llm import LLMError, LLMUnavailable  # noqa: E402
 from agents.modeler import Modeler, save_result, slug  # noqa: E402
 from twin.schema import load_dataset  # noqa: E402
+from ui.data_views import (ALL, changed_suppliers, data_tables, network_chart, network_frames,  # noqa: E402
+                           settings_table)
 
 # Where drafts, templates and runs go (git-ignored). TWIN_WORK lets tests use a temporary folder.
 WORK = Path(os.environ.get("TWIN_WORK", ROOT / "work"))
@@ -298,145 +302,203 @@ with st.sidebar:
 # Main page
 # ---------------------------------------------------------------------------------------------------------------
 st.title("Disruption Recovery Planner")
-steps = ["Describe", "Clarify", "Approve", "Model change", "Simulate"]
-current = {"describe": 0, "parsing": 0, "clarify": 1, "confirm": 2, "drafting": 3, "drafted": 3,
-           "stopped": 1}[S.stage] + (1 if S.stage == "drafted" and S.run else 0)
-st.caption("  →  ".join(f"**{s}**" if i == current else s for i, s in enumerate(steps)))
+tab_plan, tab_data, tab_net = st.tabs(["Planner", "Supply chain data", "Network"])
 
-for role, text in S.log:
-    with st.chat_message(role):
-        st.markdown(text)
 
-# ---- 1. describe
-if S.stage == "describe":
-    if not settings().api_key:
-        st.warning("No language model key found. Add VT_ARC_API_KEY to the .env file in the repository folder.")
-    report = st.text_area("Describe the disruption in your own words",
-                          placeholder="For example: PLANT03 is completely shut down for all of its products from "
-                                      "day 15 to day 28, counting days from 1.", height=120)
-    if st.button("Send to the modeler", type="primary", disabled=not report.strip()):
-        S.report = report.strip()
-        say("user", S.report)
-        start_parse()
-        st.rerun()
+@st.cache_resource(show_spinner=False)
+def network(path: str):
+    return load_dataset(ROOT / path)
 
-# ---- parse running (after a report, an answer or a correction)
-if S.stage == "parsing":
-    job_progress()
 
-# ---- 2. clarify
-if S.stage == "clarify":
-    with st.form("answer", clear_on_submit=True):
-        ans = st.text_area("Your answer", height=80)
-        if st.form_submit_button("Send answer", type="primary") and ans.strip():
-            S.answers.append(ans.strip())
-            say("user", ans.strip())
+# ---- Planner tab: describe -> clarify -> approve -> model change -> simulate
+with tab_plan:
+    steps = ["Describe", "Clarify", "Approve", "Model change", "Simulate"]
+    current = {"describe": 0, "parsing": 0, "clarify": 1, "confirm": 2, "drafting": 3, "drafted": 3,
+               "stopped": 1}[S.stage] + (1 if S.stage == "drafted" and S.run else 0)
+    st.caption("  →  ".join(f"**{s}**" if i == current else s for i, s in enumerate(steps)))
+
+    for role, text in S.log:
+        with st.chat_message(role):
+            st.markdown(text)
+
+    # ---- 1. describe
+    if S.stage == "describe":
+        if not settings().api_key:
+            st.warning("No language model key found. Add VT_ARC_API_KEY to the .env file in the repository folder.")
+        report = st.text_area("Describe the disruption in your own words",
+                              placeholder="For example: PLANT03 is completely shut down for all of its products from "
+                                          "day 15 to day 28, counting days from 1.", height=120)
+        if st.button("Send to the modeler", type="primary", disabled=not report.strip()):
+            S.report = report.strip()
+            say("user", S.report)
             start_parse()
             st.rerun()
 
-# ---- 3. approve
-if S.stage == "confirm":
-    confirm_dialog()
-    if st.button("Review and approve", type="primary"):     # reopens the pop-up if it was closed
-        st.rerun()
+    # ---- parse running (after a report, an answer or a correction)
+    if S.stage == "parsing":
+        job_progress()
 
-# ---- 4. model change
-if S.stage in ("drafting", "drafted") and S.parse is not None:
-    st.success("**Approved disruption:** " + S.parse.confirmation_text)
+    # ---- 2. clarify
+    if S.stage == "clarify":
+        with st.form("answer", clear_on_submit=True):
+            ans = st.text_area("Your answer", height=80)
+            if st.form_submit_button("Send answer", type="primary") and ans.strip():
+                S.answers.append(ans.strip())
+                say("user", ans.strip())
+                start_parse()
+                st.rerun()
 
-if S.stage == "drafting":
-    job_progress()
-
-if S.stage == "drafted":
-    res = S.result
-    kind, text = STATUS.get(res.status, ("info", res.status))
-    getattr(st, kind)(f"**{text}**  {res.message}")
-    st.caption("Not built yet: the skeptic's independent review and the orchestrator's commit. This change has passed "
-               "the automatic checks only.")
-    rep = res.check_report or {}
-    ch = rep.get("changes") or {}
-
-    t1, t2, t3, t4 = st.tabs(["What changed", "Checks", "Preview (1 simulation)", "Code changes"])
-    with t1:
-        st.markdown("**What the planner will assume**")
-        st.dataframe(changes_table(ch.get("planner_parameters", [])), hide_index=True, use_container_width=True)
-        st.markdown("**What really happens in the simulation**")
-        st.dataframe(changes_table(ch.get("world_parameters", [])), hide_index=True, use_container_width=True)
-        if ch.get("belief_vs_truth"):
-            st.warning("The planner's belief differs from what really happens:")
-            st.dataframe(changes_table(ch["belief_vs_truth"]), hide_index=True, use_container_width=True)
-        with st.expander("Approved disruption (template.json)"):
-            st.json(res.template)
-    with t2:
-        st.markdown(f"Model: `{res.model}` · attempts: {len(res.attempts)}")
-        for a in res.attempts:
-            errs = a.guard_errors + a.check_errors
-            st.markdown(f"- Attempt {a.number}: " + ("passed" if a.ok else f"{len(errs)} problem(s)")
-                        + "".join(f"\n    - {e[:300]}" for e in errs[:6]))
-        for w in rep.get("warnings", []):
-            st.warning(w)
-        for f in res.findings:
-            st.info(f)
-        for e in rep.get("errors", []):
-            st.error(e)
-    with t3:
-        tr = rep.get("test_run") or {}
-        if tr and not tr.get("failed"):
-            st.dataframe(pd.DataFrame([{"Scenario": LABELS.get(k, k), "Demand served": f"{v['fill_rate']:.1%}",
-                                        "Lost units": round(v["lost_units"], 1),
-                                        "Total cost": f"{v['overall_cost']:,.0f}"}
-                                       for k, v in tr.items() if isinstance(v, dict)]),
-                         hide_index=True, use_container_width=True)
-            st.caption("One simulation run, from the automatic check. Run the full simulation for averages.")
-        elif tr.get("failed"):
-            st.error("The test simulation failed.")
-            if tr.get("conflicting_constraints"):
-                st.markdown("Conflicting constraints: " + ", ".join(tr["conflicting_constraints"]))
-    with t4:
-        st.code(res.diff or "(no changes)", language="diff")
-        st.caption(f"Draft folder: {res.draft_folder}")
-
-    # ---- 5. simulate
-    st.divider()
-    done = [f"{k} {clock(S.timings[k])}" for k in ("model change and checks", "full simulation") if k in S.timings]
-    if done:
-        st.caption("⏱ Time taken since approval: " + " · ".join(done)
-                   + f"  ·  total {clock(sum(S.timings[k] for k in ('model change and checks', 'full simulation') if k in S.timings))}")
-    if res.status == "ready_for_review":
-        running = bool(S.job)
-        if st.button("Run full simulation", type="primary",
-                     disabled=running or bool(S.run and "results" in S.run)):
-            start_simulation()
+    # ---- 3. approve
+    if S.stage == "confirm":
+        confirm_dialog()
+        if st.button("Review and approve", type="primary"):     # reopens the pop-up if it was closed
             st.rerun()
-        if running:
-            job_progress()
-    if S.run and "error" in S.run:
-        st.error("The simulation failed:")
-        st.code(S.run["error"])
-    if S.run and "results" in S.run:
-        r = S.run["results"]
-        sc = r["scenarios"]
-        st.subheader("Results")
-        st.caption(f"Average of {sc['nominal']['runs']} simulation runs per scenario, each with the same random demand.")
-        cols = st.columns(3)
-        for col, k in zip(cols, ("nominal", "do_nothing", "recovery")):
-            s = sc[k]
-            ref = sc["do_nothing"] if k == "recovery" else None
-            col.markdown(f"**{LABELS[k]}**")
-            col.metric("Demand served", f"{s['fill_rate_mean']:.1%}",
-                       None if ref is None else f"{(s['fill_rate_mean'] - ref['fill_rate_mean']) * 100:+.1f} pts vs no re-plan")
-            col.metric("Lost units", f"{s['lost_demand_units_mean']:,.0f}",
-                       None if ref is None else f"{s['lost_demand_units_mean'] - ref['lost_demand_units_mean']:+,.0f}",
-                       delta_color="inverse")
-            col.metric("Total cost", f"{s['overall_cost_mean']:,.0f}",
-                       None if ref is None else f"{s['overall_cost_mean'] - ref['overall_cost_mean']:+,.0f}",
-                       delta_color="inverse")
-        if Path(S.run["png"]).exists():
-            st.image(S.run["png"], use_column_width=True)
-        st.download_button("Download sim_results.json", json.dumps(r, indent=2), file_name="sim_results.json",
-                           mime="application/json")
-        st.caption("Not built yet: the interpreter's explanation and follow-up questions. Every number above comes "
-                   f"from {S.run['path']}.")
 
-if S.stage == "stopped":
-    st.info("Use **Start over** in the sidebar to try again.")
+    # ---- 4. model change
+    if S.stage in ("drafting", "drafted") and S.parse is not None:
+        st.success("**Approved disruption:** " + S.parse.confirmation_text)
+
+    if S.stage == "drafting":
+        job_progress()
+
+    if S.stage == "drafted":
+        res = S.result
+        kind, text = STATUS.get(res.status, ("info", res.status))
+        getattr(st, kind)(f"**{text}**  {res.message}")
+        st.caption("Not built yet: the skeptic's independent review and the orchestrator's commit. This change has passed "
+                   "the automatic checks only.")
+        rep = res.check_report or {}
+        ch = rep.get("changes") or {}
+
+        t1, t2, t3, t4 = st.tabs(["What changed", "Checks", "Preview (1 simulation)", "Code changes"])
+        with t1:
+            st.markdown("**What the planner will assume**")
+            st.dataframe(changes_table(ch.get("planner_parameters", [])), hide_index=True, use_container_width=True)
+            st.markdown("**What really happens in the simulation**")
+            st.dataframe(changes_table(ch.get("world_parameters", [])), hide_index=True, use_container_width=True)
+            if ch.get("belief_vs_truth"):
+                st.warning("The planner's belief differs from what really happens:")
+                st.dataframe(changes_table(ch["belief_vs_truth"]), hide_index=True, use_container_width=True)
+            with st.expander("Approved disruption (template.json)"):
+                st.json(res.template)
+        with t2:
+            st.markdown(f"Model: `{res.model}` · attempts: {len(res.attempts)}")
+            for a in res.attempts:
+                errs = a.guard_errors + a.check_errors
+                st.markdown(f"- Attempt {a.number}: " + ("passed" if a.ok else f"{len(errs)} problem(s)")
+                            + "".join(f"\n    - {e[:300]}" for e in errs[:6]))
+            for w in rep.get("warnings", []):
+                st.warning(w)
+            for f in res.findings:
+                st.info(f)
+            for e in rep.get("errors", []):
+                st.error(e)
+        with t3:
+            tr = rep.get("test_run") or {}
+            if tr and not tr.get("failed"):
+                st.dataframe(pd.DataFrame([{"Scenario": LABELS.get(k, k), "Demand served": f"{v['fill_rate']:.1%}",
+                                            "Lost units": round(v["lost_units"], 1),
+                                            "Total cost": f"{v['overall_cost']:,.0f}"}
+                                           for k, v in tr.items() if isinstance(v, dict)]),
+                             hide_index=True, use_container_width=True)
+                st.caption("One simulation run, from the automatic check. Run the full simulation for averages.")
+            elif tr.get("failed"):
+                st.error("The test simulation failed.")
+                if tr.get("conflicting_constraints"):
+                    st.markdown("Conflicting constraints: " + ", ".join(tr["conflicting_constraints"]))
+        with t4:
+            st.code(res.diff or "(no changes)", language="diff")
+            st.caption(f"Draft folder: {res.draft_folder}")
+
+        # ---- 5. simulate
+        st.divider()
+        done = [f"{k} {clock(S.timings[k])}" for k in ("model change and checks", "full simulation") if k in S.timings]
+        if done:
+            st.caption("⏱ Time taken since approval: " + " · ".join(done)
+                       + f"  ·  total {clock(sum(S.timings[k] for k in ('model change and checks', 'full simulation') if k in S.timings))}")
+        if res.status == "ready_for_review":
+            running = bool(S.job)
+            if st.button("Run full simulation", type="primary",
+                         disabled=running or bool(S.run and "results" in S.run)):
+                start_simulation()
+                st.rerun()
+            if running:
+                job_progress()
+        if S.run and "error" in S.run:
+            st.error("The simulation failed:")
+            st.code(S.run["error"])
+        if S.run and "results" in S.run:
+            r = S.run["results"]
+            sc = r["scenarios"]
+            st.subheader("Results")
+            st.caption(f"Average of {sc['nominal']['runs']} simulation runs per scenario, each with the same random demand.")
+            cols = st.columns(3)
+            for col, k in zip(cols, ("nominal", "do_nothing", "recovery")):
+                s = sc[k]
+                ref = sc["do_nothing"] if k == "recovery" else None
+                col.markdown(f"**{LABELS[k]}**")
+                col.metric("Demand served", f"{s['fill_rate_mean']:.1%}",
+                           None if ref is None else f"{(s['fill_rate_mean'] - ref['fill_rate_mean']) * 100:+.1f} pts vs no re-plan")
+                col.metric("Lost units", f"{s['lost_demand_units_mean']:,.0f}",
+                           None if ref is None else f"{s['lost_demand_units_mean'] - ref['lost_demand_units_mean']:+,.0f}",
+                           delta_color="inverse")
+                col.metric("Total cost", f"{s['overall_cost_mean']:,.0f}",
+                           None if ref is None else f"{s['overall_cost_mean'] - ref['overall_cost_mean']:+,.0f}",
+                           delta_color="inverse")
+            if Path(S.run["png"]).exists():
+                st.image(S.run["png"], use_column_width=True)
+            st.download_button("Download sim_results.json", json.dumps(r, indent=2), file_name="sim_results.json",
+                               mime="application/json")
+            st.caption("Not built yet: the interpreter's explanation and follow-up questions. Every number above comes "
+                       f"from {S.run['path']}.")
+
+    if S.stage == "stopped":
+        st.info("Use **Start over** in the sidebar to try again.")
+
+
+# ---- Supply chain data tab
+with tab_data:
+    net = network(S.dataset)
+    st.caption(f"{label}: {len(net.suppliers)} suppliers, {len(net.products)} products, "
+               f"{len(net.warehouses)} customers / warehouses, {len(net.routes())} routes.")
+    tables = data_tables(net)
+    names = list(tables) + ["Settings"]
+    for sub, name in zip(st.tabs(names), names):
+        with sub:
+            df = settings_table(net) if name == "Settings" else tables[name]
+            st.dataframe(df, hide_index=True, use_container_width=True)
+            if name != "Settings":
+                st.download_button(f"Download {name.lower()} (CSV)", df.to_csv(index=False),
+                                   file_name=f"{Path(S.dataset).name}_{name.lower().replace(' / ', '_').replace(' ', '_')}.csv",
+                                   mime="text/csv", key=f"dl_{name}")
+    notes = ROOT / S.dataset / "ASSUMPTIONS.md"
+    if notes.exists():
+        with st.expander("Where this data came from (ASSUMPTIONS.md)"):
+            st.markdown(notes.read_text())
+
+# ---- Network tab
+with tab_net:
+    net = network(S.dataset)
+    c1, c2 = st.columns([2, 3])
+    product = c1.selectbox("Show routes for", [ALL] + sorted(net.products), key="net_product",
+                           help="A route exists when a supplier offers the product, has a lane to the customer, and "
+                                "the customer needs it.")
+    changes = (S.result.check_report or {}).get("changes") if S.result is not None else None
+    hi = changed_suppliers(changes, net)
+    nodes, edges = network_frames(net, product, hi)
+    n_sup, n_cust = (nodes["kind"] == "Supplier").sum(), (nodes["kind"] != "Supplier").sum()
+    c2.markdown(f"**{n_sup}** suppliers · **{n_cust}** customers / warehouses · **{len(edges)}** lanes in use"
+                + (f"  \nChanged by the current draft (red): {', '.join(sorted(hi))}" if hi else ""))
+    if edges.empty:
+        st.info("No routes for this selection.")
+    else:
+        unit = {1: "day", 7: "week"}.get(int(net.period_days), "period")
+        st.altair_chart(network_chart(nodes, edges, unit), use_container_width=True)
+        st.caption("Left: suppliers, sized by capacity. Right: customers / warehouses, sized by mean demand. "
+                   "Lines are lanes, coloured by lead time; hover for details.")
+    if product != ALL:
+        offers = [{"Supplier": s, "Unit price": o["price"], "Capacity": o["capacity"],
+                   "Supplier total capacity": net.suppliers[s]["total_capacity"]}
+                  for (s, p), o in net.offers.items() if p == product]
+        st.markdown(f"**Who can supply {product}**")
+        st.dataframe(pd.DataFrame(offers), hide_index=True, use_container_width=True)

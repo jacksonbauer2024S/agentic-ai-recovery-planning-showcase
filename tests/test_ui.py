@@ -112,3 +112,41 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
     r = at.session_state.run["results"]
     assert r["scenarios"]["recovery"]["fill_rate_mean"] > r["scenarios"]["do_nothing"]["fill_rate_mean"]
     assert len(fake_llm.calls) == 3                              # reruns never repeated an LLM call
+
+
+# ---- data and network tabs
+@pytest.mark.parametrize("ds", ["small", "medium-brunel", "medium-supplygraph"])
+def test_network_frames_and_tables(ds):
+    from twin.schema import load_dataset
+    from ui.data_views import ALL, data_tables, network_chart, network_frames
+    net = load_dataset(ROOT / "datasets" / ds)
+    tables = data_tables(net)
+    assert len(tables["Suppliers"]) == len(net.suppliers) and len(tables["Lanes"]) == len(net.lanes)
+    nodes, edges = network_frames(net, ALL)
+    assert len(edges) == len({(s, w) for s, _, w in net.routes()})           # one line per lane in use
+    assert set(edges["supplier"]) <= set(nodes["id"]) and set(edges["customer"]) <= set(nodes["id"])
+    assert nodes["y"].between(0, 1).all()
+    network_chart(nodes, edges).to_dict()                                      # the chart spec builds
+
+
+def test_network_marks_suppliers_changed_by_the_draft():
+    from twin.schema import load_dataset
+    from ui.data_views import changed_suppliers, network_frames
+    net = load_dataset(ROOT / "datasets/medium-brunel")
+    hi = changed_suppliers({"world_parameters": ["offer_capacity[PLANT03,F01] periods 14-27: None -> 0",
+                                                 "supplier_capacity[PLANT03] periods 14-27: 1013 -> 0"]}, net)
+    assert hi == {"PLANT03"}
+    nodes, edges = network_frames(net, "F02", hi)                              # F02: PLANT02 or PLANT03
+    assert set(nodes[nodes.kind == "Supplier"].id) == {"PLANT02", "PLANT03"}
+    assert nodes.set_index("id").loc["PLANT03", "changed"] and edges[edges.supplier == "PLANT03"].changed.all()
+
+
+def test_data_and_network_tabs_render():
+    at = st_testing.AppTest.from_file(APP, default_timeout=60).run()
+    assert not at.exception
+    labels = [t.label for t in at.tabs]
+    assert {"Planner", "Supply chain data", "Network", "Suppliers", "Lanes", "Settings"} <= set(labels)
+    at.selectbox(key="dataset_label").set_value("Small example").run()
+    at.selectbox(key="net_product").set_value("P2").run()
+    assert not at.exception
+    assert any("Who can supply P2" in m.value for m in at.markdown)
