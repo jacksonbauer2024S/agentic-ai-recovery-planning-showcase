@@ -44,8 +44,8 @@ from agents.config import settings  # noqa: E402
 from agents.llm import LLMError, LLMUnavailable  # noqa: E402
 from agents.modeler import Modeler, save_result, slug  # noqa: E402
 from twin.schema import load_dataset  # noqa: E402
-from ui.data_views import (ALL, changed_suppliers, data_tables, network_chart, network_frames,  # noqa: E402
-                           settings_table)
+from ui.data_views import (changed_suppliers, data_tables, filter_table, network_chart,  # noqa: E402
+                           network_frames, settings_table)
 
 # Where drafts, templates and runs go (git-ignored). TWIN_WORK lets tests use a temporary folder.
 WORK = Path(os.environ.get("TWIN_WORK", ROOT / "work"))
@@ -461,16 +461,29 @@ with tab_data:
     net = network(S.dataset)
     st.caption(f"{label}: {len(net.suppliers)} suppliers, {len(net.products)} products, "
                f"{len(net.warehouses)} customers / warehouses, {len(net.routes())} routes.")
+    with st.expander("Filters", expanded=True):
+        f1, f2, f3, f4 = st.columns([1, 1, 1, 1])
+        f_sup = f1.multiselect("Suppliers", sorted(net.suppliers), key="data_sup", placeholder="All suppliers")
+        f_prod = f2.multiselect("Products", sorted(net.products), key="data_prod", placeholder="All products")
+        f_cust = f3.multiselect("Customers / warehouses", sorted(net.warehouses), key="data_cust",
+                                placeholder="All customers")
+        f_text = f4.text_input("Search any column", key="data_search", placeholder="e.g. PORT04")
+        st.caption("Filters apply to every table that has that column (for example, the supplier filter does not "
+                   "change the Products table).")
     tables = data_tables(net)
     names = list(tables) + ["Settings"]
     for sub, name in zip(st.tabs(names), names):
         with sub:
-            df = settings_table(net) if name == "Settings" else tables[name]
+            if name == "Settings":
+                st.dataframe(settings_table(net), hide_index=True, use_container_width=True)
+                continue
+            full = tables[name]
+            df = filter_table(full, f_sup, f_prod, f_cust, f_text)
+            st.caption(f"{len(df):,} of {len(full):,} rows")
             st.dataframe(df, hide_index=True, use_container_width=True)
-            if name != "Settings":
-                st.download_button(f"Download {name.lower()} (CSV)", df.to_csv(index=False),
-                                   file_name=f"{Path(S.dataset).name}_{name.lower().replace(' / ', '_').replace(' ', '_')}.csv",
-                                   mime="text/csv", key=f"dl_{name}")
+            st.download_button(f"Download these rows (CSV)", df.to_csv(index=False),
+                               file_name=f"{Path(S.dataset).name}_{name.lower().replace(' / ', '_').replace(' ', '_')}.csv",
+                               mime="text/csv", key=f"dl_{name}")
     notes = ROOT / S.dataset / "ASSUMPTIONS.md"
     if notes.exists():
         with st.expander("Where this data came from (ASSUMPTIONS.md)"):
@@ -479,24 +492,40 @@ with tab_data:
 # ---- Network tab
 with tab_net:
     net = network(S.dataset)
-    c1, c2 = st.columns([2, 3])
-    product = c1.selectbox("Show routes for", [ALL] + sorted(net.products), key="net_product",
-                           help="A route exists when a supplier offers the product, has a lane to the customer, and "
-                                "the customer needs it.")
     changes = (S.result.check_report or {}).get("changes") if S.result is not None else None
     hi = changed_suppliers(changes, net)
-    nodes, edges = network_frames(net, product, hi)
-    n_sup, n_cust = (nodes["kind"] == "Supplier").sum(), (nodes["kind"] != "Supplier").sum()
-    c2.markdown(f"**{n_sup}** suppliers · **{n_cust}** customers / warehouses · **{len(edges)}** lanes in use"
+    leads = sorted({ln["lead"] for ln in net.lanes.values()})
+    with st.expander("Filters", expanded=True):
+        g1, g2, g3 = st.columns(3)
+        n_prod = g1.multiselect("Products", sorted(net.products), key="net_prod", placeholder="All products",
+                                help="A route exists when a supplier offers the product, has a lane to the "
+                                     "customer, and the customer needs it.")
+        n_sup = g2.multiselect("Suppliers", sorted(net.suppliers), key="net_sup", placeholder="All suppliers")
+        n_cust = g3.multiselect("Customers / warehouses", sorted(net.warehouses), key="net_cust",
+                                placeholder="All customers")
+        h1, h2 = st.columns([2, 1])
+        lead_range = (h1.select_slider("Lead time", options=leads, value=(leads[0], leads[-1]), key="net_lead")
+                      if len(leads) > 1 else None)
+        changed_only = h2.checkbox("Only suppliers changed by the current draft", key="net_changed",
+                                   disabled=not hi, help="Available after the modeler has drafted a change.")
+    nodes, edges = network_frames(net, set(n_prod), hi, set(n_sup), set(n_cust), lead_range, changed_only)
+    k_sup, k_cust = (nodes["kind"] == "Supplier").sum(), (nodes["kind"] != "Supplier").sum()
+    st.markdown(f"**{k_sup}** suppliers · **{k_cust}** customers / warehouses · **{len(edges)}** lanes"
                 + (f"  \nChanged by the current draft (red): {', '.join(sorted(hi))}" if hi else ""))
+    unit = {1: "day", 7: "week"}.get(int(net.period_days), "period")
     if edges.empty:
-        st.info("No routes for this selection.")
+        st.info("No routes match these filters.")
     else:
-        unit = {1: "day", 7: "week"}.get(int(net.period_days), "period")
         st.altair_chart(network_chart(nodes, edges, unit), use_container_width=True)
-        st.caption("Left: suppliers, sized by capacity. Right: customers / warehouses, sized by mean demand. "
-                   "Lines are lanes, coloured by lead time; hover for details.")
-    if product != ALL:
+        st.caption("Left: suppliers, sized by capacity. Right: customers / warehouses, sized by mean demand of the "
+                   "selected products. Lines are lanes, coloured by lead time; hover for details.")
+        with st.expander(f"Lanes shown ({len(edges)})"):
+            st.dataframe(edges[["supplier", "customer", "lead", "transport", "products"]].rename(columns={
+                "supplier": "From supplier", "customer": "To", "lead": f"Lead time ({unit}s)",
+                "transport": "Transport cost per unit", "products": "Products"}), hide_index=True,
+                use_container_width=True)
+    if len(n_prod) == 1:
+        product = n_prod[0]
         offers = [{"Supplier": s, "Unit price": o["price"], "Capacity": o["capacity"],
                    "Supplier total capacity": net.suppliers[s]["total_capacity"]}
                   for (s, p), o in net.offers.items() if p == product]

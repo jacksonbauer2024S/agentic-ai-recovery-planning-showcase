@@ -118,11 +118,11 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
 @pytest.mark.parametrize("ds", ["small", "medium-brunel", "medium-supplygraph"])
 def test_network_frames_and_tables(ds):
     from twin.schema import load_dataset
-    from ui.data_views import ALL, data_tables, network_chart, network_frames
+    from ui.data_views import data_tables, network_chart, network_frames
     net = load_dataset(ROOT / "datasets" / ds)
     tables = data_tables(net)
     assert len(tables["Suppliers"]) == len(net.suppliers) and len(tables["Lanes"]) == len(net.lanes)
-    nodes, edges = network_frames(net, ALL)
+    nodes, edges = network_frames(net)
     assert len(edges) == len({(s, w) for s, _, w in net.routes()})           # one line per lane in use
     assert set(edges["supplier"]) <= set(nodes["id"]) and set(edges["customer"]) <= set(nodes["id"])
     assert nodes["y"].between(0, 1).all()
@@ -147,6 +147,36 @@ def test_data_and_network_tabs_render():
     labels = [t.label for t in at.tabs]
     assert {"Planner", "Supply chain data", "Network", "Suppliers", "Lanes", "Settings"} <= set(labels)
     at.selectbox(key="dataset_label").set_value("Small example").run()
-    at.selectbox(key="net_product").set_value("P2").run()
+    at.multiselect(key="net_prod").set_value(["P2"]).run()
     assert not at.exception
     assert any("Who can supply P2" in m.value for m in at.markdown)
+    at.multiselect(key="data_sup").set_value(["S1"]).run()                  # data filters
+    at.text_input(key="data_search").input("W2").run()
+    assert not at.exception
+    assert any(c.value.endswith("rows") for c in at.caption)
+
+
+def test_filter_table():
+    from twin.schema import load_dataset
+    from ui.data_views import data_tables, filter_table
+    net = load_dataset(ROOT / "datasets/medium-brunel")
+    t = data_tables(net)
+    lanes = filter_table(t["Lanes"], suppliers=["PLANT03"], customers=["C01", "C02"])
+    assert set(lanes["From supplier"]) == {"PLANT03"} and set(lanes["To"]) == {"C01", "C02"}
+    assert len(filter_table(t["Products"], suppliers=["PLANT03"])) == len(t["Products"])   # no supplier column
+    port04 = filter_table(t["Suppliers"], search="port04")                                  # case-insensitive
+    assert set(port04["Supplier"]) == {"PLANT03", "PLANT08", "PLANT09", "PLANT11", "PLANT12", "PLANT13", "PLANT19"}
+
+
+def test_network_filters():
+    from twin.schema import load_dataset
+    from ui.data_views import network_frames
+    net = load_dataset(ROOT / "datasets/medium-brunel")
+    _, e = network_frames(net, {"F02", "F05"}, customers={"C01"})
+    assert set(e.customer) == {"C01"} and set(e.supplier) == {"PLANT02", "PLANT03"}   # F05 is only needed at C09
+    _, e = network_frames(net, lead_range=(10, 20))
+    assert set(e.supplier) == {"PLANT02"}                                     # the only 14-day lanes
+    n, e = network_frames(net, highlight={"PLANT03"}, changed_only=True)
+    assert set(e.supplier) == {"PLANT03"}
+    n, e = network_frames(net, suppliers={"PLANT01"}, products={"F04"})       # PLANT01 does not make F04
+    assert e.empty and n.empty
