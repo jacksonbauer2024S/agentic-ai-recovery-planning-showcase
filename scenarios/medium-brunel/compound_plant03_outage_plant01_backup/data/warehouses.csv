@@ -1,0 +1,11 @@
+warehouse_id,name,region,capacity
+C01,customer V55555555555555_8,PORT09,
+C02,customer V555555_6,PORT09,
+C03,customer V55555_2,PORT09,
+C04,customer V5555555_22,PORT09,
+C05,customer V5555_33,PORT09,
+C06,customer V55555555_7,PORT09,
+C07,customer V55555555_5,PORT09,
+C08,customer V555555555_27,PORT09,
+C09,customer V555555555555555_29,PORT09,
+COTH,all other customers,PORT09,

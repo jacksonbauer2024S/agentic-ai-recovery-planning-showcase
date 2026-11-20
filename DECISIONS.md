@@ -2,6 +2,38 @@
 
 What was built, the decisions behind it (who made them), and what to keep in mind. Newest first.
 
+## 2026-11-17: five compound disruptions for medium-brunel (branch ibrahim-dev)
+
+Written by hand as reference scenarios (and a future test set for the modeler agent); each combines two or more
+changes and exercises a different part of the twin. Folders: `scenarios/medium-brunel/compound_*/`, each with a
+`notes.md`. All pass `twin.cli check`. Periods are numbered from 0; days in descriptions count from 1.
+
+| Scenario | Components | Fill: do nothing → re-planned | Cost: do nothing → re-planned |
+|---|---|---|---|
+| `compound_port04_congestion` | 7 PORT04 plants: lead time +5 days, freight ×1.5, periods 14–27 | 93.0% → 93.3% | $125.2M → $115.7M |
+| `compound_plant03_typhoon_rebound` | PLANT03 −40% periods 10–20, then F01 demand +30% periods 21–34 | 90.4% → 91.4% | $132.4M → $129.7M |
+| `compound_plant03_outage_plant01_backup` | PLANT03 outage periods 14–27 + new offer PLANT01/F01 (1.25× price, 400/day) from period 17 via `data/` | 81.2% → 88.5% | $147.7M → $131.3M |
+| `compound_peak_season_freight_crunch` | all demand +25%, all freight ×1.4, PLANT02 lead 14 → 20 days, periods 21–41 | 91.0% → 95.7% | $128.7M → $117.9M |
+| `compound_f01_quality_recall_late` | 50% of F01 customer stock destroyed at period 10 + PLANT03/F01 capped at 506.5/day periods 10–19; known from period 13 | 93.3% → 93.7% | $117.2M → $116.5M |
+
+Nominal: 99.8% fill, $99.2M. 10 runs each.
+
+### Decisions I made (change any of them)
+| Topic | Choice |
+|---|---|
+| Which disruptions | one per twin mechanism: multi-supplier logistics (lead time + freight), sequential supply then demand shock, outage + new supplier through `data/`, network-wide demand + logistics, stock loss event + capacity cap + late discovery |
+| Planner knowledge | planner and world get the same edits (no belief ≠ truth); only the recall is discovered late (period 13) |
+| Demand sd under a demand change | scaled by the square root of the demand factor (Brunel sd = sqrt(mean)) |
+| Backup supplier | PLANT01 (largest, nearly idle plant), qualified after 3 days, 25% price premium, 400 of its 1,070/day |
+| F01 cap in the recall | half of PLANT03's plant capacity (F01 has no own capacity in the data) |
+
+### Things to keep in mind
+- **PORT04 congestion:** re-planning barely changes lost orders (F01 can only come from PLANT03, through PORT04) but saves $9.4M: the replayed plan keeps paying 1.5× freight and holds the wrong stock.
+- **Peak season:** re-planning moves volume away from PLANT02 (20-day lead time, close to the 21-day lookahead) and halves lost orders.
+- **Backup:** PLANT01 supplies about 4,900 F01 orders during the outage, recovering about 4,700 of the 12,200 lost orders.
+- **Recall:** even re-planned, PLANT03 refuses about 1,300 orders in periods 10–12, before the planner knows.
+- The check caught one of my own edits (a planner condition still written with `t`, a `NameError` for every key) before anything ran.
+
 ## 2026-11-13 (latest): disruptions become code edits, ready for the agentic build
 
 ### What was done

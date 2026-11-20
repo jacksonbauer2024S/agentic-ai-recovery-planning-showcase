@@ -1,0 +1,27 @@
+{
+  "ok": true,
+  "dataset": "datasets/medium-brunel",
+  "scenario": "scenarios/medium-brunel/compound_f01_quality_recall_late/",
+  "errors": [],
+  "warnings": [
+    "the world changes before the planner knows (known_from_period 13); intended if the disruption is discovered late"
+  ],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed extra_processes"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PLANT03,F01] periods 10-19: None -> 506.5"
+    ],
+    "world_parameters": [
+      "offer_capacity[PLANT03,F01] periods 10-19: None -> 506.5"
+    ],
+    "belief_vs_truth": []
+  }
+}

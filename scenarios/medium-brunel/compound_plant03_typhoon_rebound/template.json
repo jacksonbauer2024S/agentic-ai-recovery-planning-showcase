@@ -1,0 +1,16 @@
+{
+  "disruption_name": "PLANT03 typhoon and demand rebound",
+  "description": "A typhoon cuts PLANT03's capacity by 40% from day 11 to day 21 (counting from 1); afterwards customers restock and F01 demand is 30% higher from day 22 to day 35.",
+  "start_period": 10,
+  "end_period": 34,
+  "known_from_period": 10,
+  "details": {
+    "disruption_type": "compound",
+    "components": [
+      "PLANT03 capacity -40% periods 10-20",
+      "F01 demand +30% periods 21-34"
+    ],
+    "supplier_id": "PLANT03",
+    "product_id": "F01"
+  }
+}

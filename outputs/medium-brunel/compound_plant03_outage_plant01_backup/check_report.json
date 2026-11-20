@@ -1,0 +1,55 @@
+{
+  "ok": true,
+  "dataset": "datasets/medium-brunel",
+  "scenario": "scenarios/medium-brunel/compound_plant03_outage_plant01_backup/",
+  "errors": [],
+  "warnings": [
+    "13 world parameter changes fall outside the disruption window 14-27, e.g. offer_capacity[PLANT01,F01] periods 0-16: absent -> 0",
+    "13 planner parameter changes fall outside the disruption window 14-27, e.g. offer_capacity[PLANT01,F01] periods 0-16: absent -> 0"
+  ],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PLANT01,F01] periods 0-16: absent -> 0",
+      "offer_capacity[PLANT01,F01] periods 17-55: absent -> 400",
+      "route_available[PLANT01,F01,C01] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C02] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C03] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C04] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C05] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C06] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C07] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C08] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,C09] periods 0-55: absent -> True",
+      "route_available[PLANT01,F01,COTH] periods 0-55: absent -> True",
+      "supplier_capacity[PLANT03] periods 14-27: 1013 -> 0",
+      "unit_price[PLANT01,F01] periods 0-55: absent -> 2521.19"
+    ],
+    "world_parameters": [
+      "offer_capacity[PLANT01,F01] periods 0-16: absent -> 0",
+      "offer_capacity[PLANT01,F01] periods 17-55: absent -> 400",
+      "route_open[PLANT01,F01,C01] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C02] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C03] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C04] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C05] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C06] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C07] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C08] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,C09] periods 0-55: absent -> True",
+      "route_open[PLANT01,F01,COTH] periods 0-55: absent -> True",
+      "supplier_capacity[PLANT03] periods 14-27: 1013 -> 0",
+      "unit_price[PLANT01,F01] periods 0-55: absent -> 2521.19"
+    ],
+    "belief_vs_truth": []
+  }
+}

@@ -39,6 +39,24 @@ python -m pytest -q tests           # 28 tests
 
 Each run writes `outputs/<dataset>/<scenario>/sim_results.json` and `twin_results.png`; `check` writes `check_report.json` there. Options: `--runs N`, `--seed N`, `--workers N` (results do not depend on the number of workers), `--no-figure`, `--out PATH`.
 
+## Streamlit interface
+
+```bash
+streamlit run ui/app.py        # from this folder; opens http://localhost:8501
+```
+
+It needs the VT ARC key in `.env` (see `agents/README.md`). The page takes you through these steps:
+
+1. **Describe:** pick the supply chain and type the disruption in plain words.
+2. **Clarify:** the modeler asks about anything missing, and you answer.
+3. **Approve:** a pop-up shows how the disruption was understood (text written by code, not by the LLM). Approve it or send a correction.
+4. **Model change:** the modeler edits the planning model and the simulation. The page shows what changed (from the twin's `check`), the check results, a one-run preview and the code diff.
+5. **Simulate:** runs the twin (normal conditions, no re-plan, re-planned) and shows demand served, lost units, cost and the figure.
+
+**Not built yet:** the skeptic review, the orchestrator's commit, and the interpreter's explanation and follow-up questions. The page says so where each would go.
+
+Drafts, templates and runs go to `work/` (git-ignored). The offline UI test is `tests/test_ui.py`, which uses scripted LLM replies.
+
 ## Version control
 
 This folder is a git repository; its default branch is `main`.

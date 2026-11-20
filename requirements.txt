@@ -5,3 +5,5 @@ highspy==1.11.0
 pandas
 matplotlib
 pytest
+pydantic>=2
+streamlit==1.39.0
