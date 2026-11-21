@@ -8,8 +8,10 @@
   python -m agents.cli draft --dataset datasets/small --template work/templates/<name>.json
         steps 6-7: drafts the model edits, runs the twin's check, prints status + diff; the result is saved as
         work/drafts/<dataset>/<name>/round_1.result.json
-  python -m agents.cli model --dataset datasets/small "..."
-        parse + confirm + draft in one go (the modeler's part of the pipeline, without skeptic and orchestrator)
+  python -m agents.cli model --dataset datasets/small "..." [--review]
+        parse + confirm + draft in one go; --review adds the bounded skeptic loop
+  python -m agents.cli review --result work/drafts/<dataset>/<name>/round_1.result.json
+        reviews one saved draft and writes round_1.skeptic.json next to it
 """
 from __future__ import annotations
 
@@ -22,6 +24,9 @@ from pathlib import Path
 from .config import ROOT, settings
 from .llm import LLMClient, LLMUnavailable
 from .modeler import Modeler, save_result, slug
+from .review import review_and_revise, save_review
+from .schemas import ModelerResult, ReviewResult
+from .skeptic import Skeptic
 
 
 def _ping() -> int:
@@ -98,6 +103,28 @@ def _print_result(res) -> None:
     print(f"\ndraft folder: {res.draft_folder}\nresult      : {save_result(res)}")
 
 
+def _print_review(review) -> None:
+    print(f"\nreview : {review.status}\n{review.message}")
+    if review.skeptic:
+        print(f"skeptic: {review.skeptic.model or '(no model call)'}  rounds: {review.skeptic.rounds}")
+        v = review.skeptic.verdict
+        if v:
+            for o in v.objections:
+                print(f"  [{o.severity}/{o.category}] {o.message}")
+                if o.evidence_refs:
+                    print(f"      evidence: {', '.join(o.evidence_refs)}")
+                if o.suggested_fix:
+                    print(f"      fix: {o.suggested_fix}")
+            for j in v.warning_judgments:
+                print(f"  warning {j.id}: {j.judgment} ({j.reason})")
+        if review.skeptic.reviewed_files:
+            print("  reviewed files:")
+            for name, h in review.skeptic.reviewed_files.items():
+                print(f"    {name:<18} {h[:16]}")
+    print(f"rounds : {len(review.history)}")
+    _print_result(review.result)
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="agents")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -107,13 +134,27 @@ def main() -> None:
         q.add_argument("--dataset", required=True)
         q.add_argument("report")
         q.add_argument("--yes", action="store_true")
+        if name == "model":
+            q.add_argument("--review", action="store_true", help="add the bounded skeptic review loop")
+            q.add_argument("--max-rounds", type=int, default=None)
     d = sub.add_parser("draft")
     d.add_argument("--dataset", required=True)
     d.add_argument("--template", required=True)
+    r = sub.add_parser("review")
+    r.add_argument("--result", required=True, help="a saved round_N.result.json")
     a = p.parse_args()
 
     if a.cmd == "ping":
         sys.exit(_ping())
+    if a.cmd == "review":
+        res = ModelerResult.model_validate_json(Path(a.result).read_text())
+        verdict = Skeptic().review(res)
+        out = Path(a.result).with_suffix(".skeptic.json")
+        out.write_text(verdict.model_dump_json(indent=2) + "\n")
+        _print_review(ReviewResult(status=verdict.status, result=res, skeptic=verdict,
+                                   message=verdict.message))
+        print(f"\nskeptic result: {out}")
+        sys.exit(0 if verdict.status == "approved" else 1)
     mod = Modeler()
     if a.cmd == "draft":
         res = mod.draft(json.loads(Path(a.template).read_text()), a.dataset)
@@ -127,6 +168,11 @@ def main() -> None:
     out.write_text(json.dumps(tpl, indent=2) + "\n")
     print(f"\nconfirmed template saved: {out}")
     if a.cmd == "model":
+        if a.review:
+            review = review_and_revise(mod, Skeptic(), tpl, a.dataset, a.max_rounds)
+            print(f"\nreview result: {save_review(review)}")
+            _print_review(review)
+            sys.exit(0 if review.status == "approved" else 1)
         res = mod.draft(tpl, a.dataset)
         _print_result(res)
         sys.exit(0 if res.status == "ready_for_review" else 1)

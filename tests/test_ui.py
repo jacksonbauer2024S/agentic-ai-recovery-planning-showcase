@@ -18,6 +18,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 st_testing = pytest.importorskip("streamlit.testing.v1")
 
 import agents.modeler as modeler_mod  # noqa: E402
+import agents.skeptic as skeptic_mod  # noqa: E402
 from agents.llm import FakeLLM  # noqa: E402
 from test_modeler import cap_edit, parse_reply, reply  # noqa: E402
 
@@ -34,13 +35,20 @@ def wait_for_job(at, timeout=300):
     return at
 
 
+APPROVE = json.dumps({"verdict": "approve", "summary": "The change matches the confirmed disruption.",
+                      "objections": [], "warning_judgments": [], "changed_items_reviewed": [],
+                      "residual_risks": []})
+
+
 @pytest.fixture
 def fake_llm(monkeypatch, tmp_path):
-    """One scripted conversation: a question, then a clear reading, then a correct draft."""
+    """One scripted conversation: a question, a clear reading, a correct draft, and a skeptic approval."""
     question = parse_reply(fields={"start_period": None, "end_period": None}, quotes={"start_period": "", "end_period": ""},
                            missing=["start_period", "end_period"], questions=["Which periods are affected?"])
-    fake = HeldLLM([question, parse_reply(), reply(cap_edit("optimization_engine.py"), cap_edit("world.py"))])
+    fake = HeldLLM([question, parse_reply(), reply(cap_edit("optimization_engine.py"), cap_edit("world.py")),
+                    APPROVE])
     monkeypatch.setattr(modeler_mod, "LLMClient", lambda role="modeler", *a, **k: fake)
+    monkeypatch.setattr(skeptic_mod, "LLMClient", lambda role="skeptic", *a, **k: fake)
     monkeypatch.setenv("TWIN_WORK", str(tmp_path / "work"))
     monkeypatch.setenv("VT_ARC_API_KEY", "test-key")
     yield fake
@@ -81,7 +89,7 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
     assert at.session_state.stage == "clarify"
     assert any("Which periods" in m.markdown[0].value for m in at.chat_message)
 
-    at.text_area[0].input("periods 3 to 8").run()
+    at.text_area[0].input("periods 3 to 8")                      # fill the form without leaving it
     at.button(key="FormSubmitter:answer-Send answer").click().run()   # answer -> parse -> ready
     wait_for_job(at)
     assert at.session_state.stage == "confirm"
@@ -89,16 +97,17 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
 
     approve = next(b for b in at.button if b.label == "Approve")
     approve.click().run()                                        # approve -> draft starts in the background
-    assert at.session_state.stage == "drafting"
+    assert at.session_state.stage == "reviewing"
     at.run()                                                     # the next refresh, while the modeler still works
     assert at.session_state.job is not None
     assert not any(b.label == "Approve" for b in at.button)      # the pop-up is closed: the main page is shown
     assert any("Approved disruption" in m.value for m in at.success)
     assert any("elapsed" in i.value and "since approval" in i.value for i in at.info)   # the live timer
     fake_llm.release.set()
-    wait_for_job(at)                                             # -> checks done
+    wait_for_job(at)                                             # -> checks and skeptic done
     assert not at.exception, at.exception
-    assert at.session_state.stage == "drafted"
+    assert at.session_state.stage == "reviewed"
+    assert at.session_state.review.status == "approved"
     res = at.session_state.result
     assert res.status == "ready_for_review"
     assert (tmp_path / "work" / "templates" / "taiwan_capacity_loss.json").exists()
@@ -111,7 +120,7 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
     assert any("Time taken since approval" in c.value for c in at.caption)
     r = at.session_state.run["results"]
     assert r["scenarios"]["recovery"]["fill_rate_mean"] > r["scenarios"]["do_nothing"]["fill_rate_mean"]
-    assert len(fake_llm.calls) == 3                              # reruns never repeated an LLM call
+    assert len(fake_llm.calls) == 4                              # parse x2, draft, skeptic; reruns repeated none
 
 
 # ---- data and network tabs

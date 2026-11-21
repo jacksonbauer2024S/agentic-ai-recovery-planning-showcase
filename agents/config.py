@@ -62,6 +62,7 @@ class Settings:
     timeout_s: float = 600.0                     # ARC can queue API requests at busy times
     max_retries: int = 3                         # per call, for busy (429/503) and network errors
     modeler_max_attempts: int = 4                # draft -> check -> repair attempts per modeler round
+    skeptic_max_rounds: int = 3                  # modeler/skeptic rounds before the objections go to the user
     parse_max_retries: int = 2                   # re-asks when the LLM's JSON fails validation
     log_dir: Path = ROOT / "work" / "llm_logs"
 
@@ -84,5 +85,6 @@ def settings(env_file: Path | None = None) -> Settings:
         timeout_s=float(_get(env, "LLM_TIMEOUT_S", "600")),
         max_retries=int(_get(env, "LLM_MAX_RETRIES", "3")),
         modeler_max_attempts=int(_get(env, "MODELER_MAX_ATTEMPTS", "4")),
+        skeptic_max_rounds=int(_get(env, "SKEPTIC_MAX_ROUNDS", "3")),
         parse_max_retries=int(_get(env, "LLM_PARSE_RETRIES", "2")),
     )

@@ -130,7 +130,8 @@ class Attempt(BaseModel):
 
 
 class ModelerResult(BaseModel):
-    status: Literal["ready_for_review", "check_failed", "infeasible", "cannot_express", "llm_unavailable"]
+    status: Literal["ready_for_review", "check_failed", "infeasible", "cannot_express", "llm_unavailable",
+                    "environment_error"]
     dataset: str
     template: dict
     draft_folder: str                           # scenario folder of the last attempt (work/, not committed)
@@ -148,3 +149,78 @@ class ModelerResult(BaseModel):
         return {"template": self.template, "dataset": self.dataset, "diff": self.diff,
                 "check": {k: rep.get(k) for k in ("ok", "errors", "warnings", "changes", "test_run")},
                 "guard_findings": self.findings, "draft_folder": self.draft_folder}
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Skeptic review (sequence step 8-10)
+# ---------------------------------------------------------------------------------------------------------------
+
+
+class SkepticObjection(BaseModel):
+    """One reason to reject (blocking) or a risk worth recording (advisory)."""
+    model_config = ConfigDict(extra="ignore")
+    severity: Literal["blocking", "advisory"] = "blocking"
+    category: Literal["template_mismatch", "relaxation", "wrong_side", "mechanics_change", "check_warning",
+                      "incomplete_edit", "other"] = "other"
+    message: str
+    evidence_refs: list[str] = Field(default_factory=list)   # ids from the numbered facts in the prompt
+    suggested_fix: str = ""
+
+
+class WarningJudgment(BaseModel):
+    """The skeptic must judge every deterministic-check warning (W1, W2, ...)."""
+    model_config = ConfigDict(extra="ignore")
+    id: str
+    judgment: Literal["intended", "unintended", "unclear"]
+    reason: str = ""
+
+
+class SkepticVerdict(BaseModel):
+    """The LLM's structured review. Objections with severity=blocking always mean reject."""
+    model_config = ConfigDict(extra="ignore")
+    verdict: Literal["approve", "reject"]
+    summary: str
+    objections: list[SkepticObjection] = Field(default_factory=list)
+    warning_judgments: list[WarningJudgment] = Field(default_factory=list)
+    changed_items_reviewed: list[str] = Field(default_factory=list)
+    residual_risks: list[str] = Field(default_factory=list)
+
+
+class SkepticResult(BaseModel):
+    """What the orchestrator stores next to the modeler result (round_N.skeptic.json)."""
+    status: Literal["approved", "rejected", "invalid", "llm_unavailable"]
+    verdict: Optional[SkepticVerdict] = None
+    model: str = ""
+    message: str = ""
+    reviewed_files: dict[str, str] = Field(default_factory=dict)   # path -> sha256
+    rounds: int = 1
+
+    def blocking(self) -> list[str]:
+        if self.verdict is None:
+            return []
+        return [o.message for o in self.verdict.objections if o.severity == "blocking"]
+
+    def advisory(self) -> list[str]:
+        if self.verdict is None:
+            return []
+        return [o.message for o in self.verdict.objections if o.severity == "advisory"]
+
+
+class ReviewStep(BaseModel):
+    """One modeler draft plus the skeptic's verdict on it."""
+    round: int
+    result: ModelerResult
+    skeptic: SkepticResult
+
+
+class ReviewResult(BaseModel):
+    """The deterministic review loop's final outcome and the full audit trail."""
+    status: Literal["approved", "rejected", "check_failed", "infeasible", "cannot_express", "llm_unavailable",
+                    "environment_error", "invalid"]
+    result: ModelerResult
+    skeptic: Optional[SkepticResult] = None
+    history: list[ReviewStep] = Field(default_factory=list)
+    message: str = ""
+
+    def open_objections(self) -> list[str]:
+        return self.skeptic.blocking() if self.skeptic else []

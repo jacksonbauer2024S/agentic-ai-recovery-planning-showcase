@@ -8,8 +8,10 @@ HOW TO READ THIS FILE
     "clarify"   the modeler asked questions (it never assumes missing values, requirement 6); the user answers
     "confirm"   a pop-up shows the confirmation text written by code and the template; approve or correct
                 (requirement 10)
-    "drafted"   the modeler's edit: status, what changed (from the twin's check), warnings, one-run preview, diff
-  After a draft, "Run full simulation" runs the twin (nominal / do nothing / re-planned) and shows the results.
+    "drafted"   the modeler's edit failed before review: status, check errors, diff
+    "reviewing" the bounded modeler/skeptic loop is running
+    "reviewed"  the loop finished: the skeptic approved or rejected the draft
+  After approval, "Run full simulation" runs the twin (nominal / do nothing / re-planned) and shows the results.
   Two more tabs show the selected supply chain: its data tables, and a network picture (ui/data_views.py) in
   which the suppliers changed by the current draft are marked.
 
@@ -19,7 +21,7 @@ HOW TO READ THIS FILE
   done it hands the result to the job's finish function and reruns the page. Jobs start only from button clicks,
   so a rerun never starts a call twice.
 
-  Not built yet (shown as notes on the page): the skeptic review, the orchestrator's commit, the interpreter.
+  Not built yet (shown as notes on the page): the orchestrator's commit and the interpreter.
   The full simulation runs the twin's command line in a subprocess, which is what the orchestrator will do.
 """
 from __future__ import annotations
@@ -42,7 +44,9 @@ if str(ROOT) not in sys.path:
 
 from agents.config import settings  # noqa: E402
 from agents.llm import LLMError, LLMUnavailable  # noqa: E402
-from agents.modeler import Modeler, save_result, slug  # noqa: E402
+from agents.modeler import Modeler, slug  # noqa: E402
+from agents.review import review_and_revise, save_review  # noqa: E402
+from agents.skeptic import Skeptic  # noqa: E402
 from twin.schema import load_dataset  # noqa: E402
 from ui.data_views import (changed_suppliers, data_tables, filter_table, network_chart,  # noqa: E402
                            network_frames, settings_table)
@@ -58,7 +62,19 @@ STATUS = {   # plain-language meaning of the modeler's statuses
     "check_failed": ("error", "The modeler could not produce a change that passes the checks."),
     "infeasible": ("error", "No feasible plan exists under this disruption. It is reported, not relaxed."),
     "cannot_express": ("warning", "This disruption needs a change to the base model (developer review)."),
-    "llm_unavailable": ("error", "The language model service is not reachable right now."),
+    "llm_unavailable": ("error", "The language model could not be reached or returned no usable reply."),
+    "environment_error": ("error", "The checks cannot run: the Python environment that started the app is "
+                                   "missing required packages."),
+}
+REVIEW_STATUS = {
+    "approved": ("success", "The independent skeptic approved the model change."),
+    "rejected": ("error", "The skeptic rejected the model change; its objections are below."),
+    "check_failed": ("error", "The modeler could not produce a change that passes the checks."),
+    "infeasible": ("error", "No feasible plan exists under this disruption. It is reported, not relaxed."),
+    "cannot_express": ("warning", "This disruption needs a change to the base model (developer review)."),
+    "llm_unavailable": ("error", "The language model could not be reached or returned no usable reply."),
+    "invalid": ("error", "The skeptic's reply could not be validated; nothing was approved."),
+    "environment_error": ("error", "The checks cannot run: the Python environment is missing required packages."),
 }
 CHANGE_LINE = re.compile(r"^(?P<f>.+?)\[(?P<key>[^\]]*)\] periods (?P<per>.+?): (?P<a>.+) -> (?P<b>.+)$")
 
@@ -73,7 +89,7 @@ def reset() -> None:
         if k != "dataset_label":
             del st.session_state[k]
     st.session_state.update(stage="describe", report="", answers=[], parse=None, template=None, result=None,
-                            run=None, log=[], timings={}, job=None, approved_at=None)
+                            review=None, run=None, log=[], timings={}, job=None, approved_at=None)
 
 
 if "stage" not in st.session_state:
@@ -194,26 +210,27 @@ def finish_parse(fut: Future) -> None:
         S.stage = "confirm"
 
 
-def start_draft() -> None:
-    mod = Modeler(work=WORK)
-    start_job("model change and checks",
-              "The modeler is changing the planning model and the simulation; then the automatic checks run "
-              "(usually 1 to 3 minutes).", finish_draft, mod.draft, S.template, ROOT / S.dataset)
-    S.stage = "drafting"
+def start_review() -> None:
+    mod, skeptic = Modeler(work=WORK), Skeptic()
+    start_job("model change and independent review",
+              "The modeler is changing the model and checks it; then the skeptic reviews it. If the skeptic "
+              "rejects a draft, the modeler gets one fresh round with its objections (usually a few minutes).",
+              finish_review, review_and_revise, mod, skeptic, S.template, ROOT / S.dataset)
+    S.stage = "reviewing"
 
 
-def finish_draft(fut: Future) -> None:
+def finish_review(fut: Future) -> None:
     try:
-        res = fut.result()
+        review = fut.result()
     except Exception as e:
-        say("assistant", f"The model change failed: {type(e).__name__}: {e}")
+        say("assistant", f"The model change or review failed: {type(e).__name__}: {e}")
         S.stage = "stopped"
         return
-    save_result(res)
-    S.result = res
-    kind, text = STATUS.get(res.status, ("info", res.status))
-    say("assistant", f"{text} {res.message}")
-    S.stage = "drafted"
+    save_review(review)
+    S.review, S.result = review, review.result
+    kind, text = REVIEW_STATUS.get(review.status, ("info", review.status))
+    say("assistant", f"{text} {review.message}")
+    S.stage = "reviewed" if review.status in ("approved", "rejected", "invalid") else "drafted"
 
 
 def start_simulation() -> None:
@@ -262,7 +279,7 @@ def confirm_dialog() -> None:
         out.write_text(json.dumps(res.template, indent=2) + "\n")
         say("user", "Approved.")
         S.approved_at = time.time()
-        start_draft()
+        start_review()
         st.rerun()             # finishes at once: the pop-up closes and the main page shows the timer
     correction = st.text_input("Or describe what is wrong:", key="correction")
     if c2.button("Send correction", use_container_width=True, disabled=not correction.strip()):
@@ -310,11 +327,12 @@ def network(path: str):
     return load_dataset(ROOT / path)
 
 
-# ---- Planner tab: describe -> clarify -> approve -> model change -> simulate
+# ---- Planner tab: describe -> clarify -> approve -> model change -> independent review -> simulate
 with tab_plan:
-    steps = ["Describe", "Clarify", "Approve", "Model change", "Simulate"]
+    steps = ["Describe", "Clarify", "Approve", "Model change", "Independent review", "Simulate"]
     current = {"describe": 0, "parsing": 0, "clarify": 1, "confirm": 2, "drafting": 3, "drafted": 3,
-               "stopped": 1}[S.stage] + (1 if S.stage == "drafted" and S.run else 0)
+               "reviewing": 4, "reviewed": 4, "stopped": 1}[S.stage]
+    current += (1 if S.stage in ("drafted", "reviewed") and S.run else 0)
     st.caption("  →  ".join(f"**{s}**" if i == current else s for i, s in enumerate(steps)))
 
     for role, text in S.log:
@@ -354,19 +372,21 @@ with tab_plan:
         if st.button("Review and approve", type="primary"):     # reopens the pop-up if it was closed
             st.rerun()
 
-    # ---- 4. model change
-    if S.stage in ("drafting", "drafted") and S.parse is not None:
+    # ---- 4. model change + independent review
+    if S.stage in ("drafting", "reviewing", "drafted", "reviewed") and S.parse is not None:
         st.success("**Approved disruption:** " + S.parse.confirmation_text)
 
-    if S.stage == "drafting":
+    if S.stage in ("drafting", "reviewing"):
         job_progress()
 
-    if S.stage == "drafted":
-        res = S.result
-        kind, text = STATUS.get(res.status, ("info", res.status))
+    if S.stage in ("drafted", "reviewed"):
+        res, review = S.result, S.review
+        if review is not None:
+            kind, text = REVIEW_STATUS.get(review.status, ("info", review.status))
+        else:
+            kind, text = STATUS.get(res.status, ("info", res.status))
         getattr(st, kind)(f"**{text}**  {res.message}")
-        st.caption("Not built yet: the skeptic's independent review and the orchestrator's commit. This change has passed "
-                   "the automatic checks only.")
+        st.caption("Not built yet: the orchestrator's commit and the interpreter.")
         rep = res.check_report or {}
         ch = rep.get("changes") or {}
 
@@ -410,13 +430,45 @@ with tab_plan:
             st.code(res.diff or "(no changes)", language="diff")
             st.caption(f"Draft folder: {res.draft_folder}")
 
-        # ---- 5. simulate
+        if review is not None:
+            st.subheader("Independent review")
+            sk = review.skeptic
+            if sk is None:
+                st.info(review.message)
+            else:
+                st.caption(f"Skeptic model: `{sk.model or 'not called'}` · rounds: {sk.rounds}")
+                v = sk.verdict
+                if v is not None:
+                    st.markdown(v.summary)
+                    if v.objections:
+                        st.dataframe(pd.DataFrame([{
+                            "Severity": o.severity, "Category": o.category.replace("_", " "),
+                            "Objection": o.message, "Evidence": ", ".join(o.evidence_refs),
+                            "Suggested fix": o.suggested_fix} for o in v.objections]),
+                            hide_index=True, use_container_width=True)
+                    if v.warning_judgments:
+                        st.markdown("**Deterministic-check warnings reviewed**")
+                        st.dataframe(pd.DataFrame([{"Warning": j.id, "Judgment": j.judgment, "Reason": j.reason}
+                                                   for j in v.warning_judgments]),
+                                     hide_index=True, use_container_width=True)
+                    if v.residual_risks:
+                        st.markdown("**Residual risks**\n" + "\n".join(f"- {r}" for r in v.residual_risks))
+                if len(review.history) > 1:
+                    with st.expander("Review rounds"):
+                        for step in review.history:
+                            st.markdown(f"- Round {step.round}: **{step.skeptic.status}** — {step.skeptic.message}")
+                with st.expander("Reviewed model versions (sha256)"):
+                    st.json(sk.reviewed_files)
+
+        # ---- 5. simulate (only after the skeptic approves)
         st.divider()
-        done = [f"{k} {clock(S.timings[k])}" for k in ("model change and checks", "full simulation") if k in S.timings]
+        timing_keys = ("model change and independent review", "full simulation")
+        done = [f"{k} {clock(S.timings[k])}" for k in timing_keys if k in S.timings]
         if done:
             st.caption("⏱ Time taken since approval: " + " · ".join(done)
-                       + f"  ·  total {clock(sum(S.timings[k] for k in ('model change and checks', 'full simulation') if k in S.timings))}")
-        if res.status == "ready_for_review":
+                       + f"  ·  total {clock(sum(S.timings[k] for k in timing_keys if k in S.timings))}")
+        approved = bool(review is not None and review.status == "approved" and res.status == "ready_for_review")
+        if approved:
             running = bool(S.job)
             if st.button("Run full simulation", type="primary",
                          disabled=running or bool(S.run and "results" in S.run)):
@@ -424,6 +476,8 @@ with tab_plan:
                 st.rerun()
             if running:
                 job_progress()
+        elif review is not None and review.status in ("rejected", "invalid", "llm_unavailable"):
+            st.info("The recovery plan will not be simulated until the skeptic approves.")
         if S.run and "error" in S.run:
             st.error("The simulation failed:")
             st.code(S.run["error"])

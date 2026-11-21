@@ -123,3 +123,78 @@ def draft_messages(template: dict, data_focus: str, dataset_summary: str, *, obj
                  "does not support, keep the template and explain in notes) =====",
                  *[f"- {o}" for o in objections]]
     return [{"role": "system", "content": sys}, {"role": "user", "content": "\n".join(user)}]
+
+
+SKEPTIC_SYSTEM = """You are the SKEPTIC agent of a supply-chain disruption war room. You are read-only and act
+as a VALIDATOR, not as a second modeler. The modeler and the deterministic check have already handled the
+mathematics and feasibility. Your only job is to validate that the draft is a faithful, authorized
+implementation of the confirmed template before it is simulated.
+
+Validate these points and approve when they hold:
+1. Every substantive change is within the CONFIRMED TEMPLATE: the right supplier / product / warehouse IDs,
+   the right periods, the right disruption type, and the right direction and size of impact.
+2. Changes outside the confirmed IDs/window are explained by the template (for example a ramp-up).
+3. Nothing is relaxed to make the model easier: no capacity raised, no limit removed, no price or lead time
+   lowered, no closed route reopened, unless the template explicitly says so.
+4. optimization_engine.py is what the PLANNER BELIEVES and world.py is what is REALLY TRUE. If they differ,
+   the template must explain the difference.
+5. No mechanics changed. solve_window, imports, simulation mechanics and non-editable functions are untouched.
+6. Every deterministic-check warning W1, W2, ... is explicitly judged as intended, unintended, or unclear.
+7. The draft is consistent with the change list and diff; do not invent facts that are not in the evidence.
+
+Approve the draft when these validation points hold, even if you would have modeled it differently. Do NOT
+reject for style, code quality, performance, uncertainty, hypothetical risks, or an alternative valid
+formulation. Put non-blocking observations in `residual_risks` or in `objections` with severity `advisory`;
+advisory observations do not prevent approval.
+
+Reject ONLY for an objective validation failure: a blocking mismatch with the template, an unauthorized
+relaxation, a wrong planner/world side, a mechanics change, an unintended or unclear check warning, or a
+contradiction in the supplied facts. A rejection must have at least one blocking objection with evidence ids.
+Cite ids exactly as given (T1, C3, W2, D8, G1, F:...). Do not ask for more evidence unless a required fact is
+missing or contradictory; never guess.
+
+Return ONLY one JSON object:
+{
+  "verdict": "approve"|"reject",
+  "summary": "<short reason for the decision>",
+  "objections": [{
+    "severity": "blocking"|"advisory",
+    "category": "template_mismatch"|"relaxation"|"wrong_side"|"mechanics_change"|"check_warning"|
+                "incomplete_edit"|"other",
+    "message": "<specific problem>",
+    "evidence_refs": ["<id>", ...],
+    "suggested_fix": "<what the modeler must change>"
+  }],
+  "warning_judgments": [{"id": "W1", "judgment": "intended"|"unintended"|"unclear", "reason": "<why>"}],
+  "changed_items_reviewed": ["<C id or short description>", ...],
+  "residual_risks": ["<risk that remains even if approved>", ...]
+}
+If there are no warnings, warning_judgments is []. Every warning id supplied below MUST appear."""
+
+
+def skeptic_messages(packet: dict) -> list[dict]:
+    """Fresh prompt for one review; it contains facts and source files, never modeler reasoning."""
+    guide = GUIDE.read_text(encoding="utf-8") if GUIDE.exists() else ""
+    sys = SKEPTIC_SYSTEM + "\n\n===== MODELER GUIDE (AGENT_GUIDE.md) =====\n" + guide
+
+    def numbered(rows: list[dict]) -> list[str]:
+        return [f"{r['id']}: {r['text']}" for r in rows]
+
+    user = [
+        "===== CONFIRMED TEMPLATE (T1) =====", json.dumps(packet["template"], indent=2), "",
+        "===== DETERMINISTIC CHECK (CHECK) =====",
+        f"ok: {packet['check_ok']}",
+        "errors:", *[f"- {e}" for e in packet["check_errors"]], "",
+        "warnings:", *[f"- {w}" for w in numbered(packet["warnings"])], "",
+        "parameter changes:", *[f"- {c}" for c in numbered(packet["changes"])], "",
+        "test run (R1):", json.dumps(packet.get("test_run") or {}, indent=2), "",
+        "===== GUARD FINDINGS (G ids) =====", *[f"- {g}" for g in numbered(packet["guard"])], "",
+        "===== DIFF (D ids) =====", *[f"- {d}" for d in numbered(packet["diff"])], "",
+        "===== BASE optimization_engine.py (F:BASE_ENGINE) =====", packet["files"]["BASE_ENGINE"], "",
+        "===== EDITED optimization_engine.py (F:SCENARIO_ENGINE) =====", packet["files"]["SCENARIO_ENGINE"], "",
+        "===== BASE world.py (F:BASE_WORLD) =====", packet["files"]["BASE_WORLD"], "",
+        "===== EDITED world.py (F:SCENARIO_WORLD) =====", packet["files"]["SCENARIO_WORLD"], "",
+        "Validate this draft against the rules above. Approve when it is faithful and authorized; reject only "
+        "for an objective validation failure. Judge every W id."
+    ]
+    return [{"role": "system", "content": sys}, {"role": "user", "content": "\n".join(user)}]

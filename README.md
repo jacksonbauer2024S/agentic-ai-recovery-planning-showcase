@@ -50,10 +50,10 @@ It needs the VT ARC key in `.env` (see `agents/README.md`). The page takes you t
 1. **Describe:** pick the supply chain and type the disruption in plain words.
 2. **Clarify:** the modeler asks about anything missing, and you answer.
 3. **Approve:** a pop-up shows how the disruption was understood (text written by code, not by the LLM). Approve it or send a correction.
-4. **Model change:** the modeler edits the planning model and the simulation. The page shows what changed (from the twin's `check`), the check results, a one-run preview and the code diff.
-5. **Simulate:** runs the twin (normal conditions, no re-plan, re-planned) and shows demand served, lost units, cost and the figure.
+4. **Model change and independent review:** the modeler edits the planning model and the simulation; the deterministic checks run; the read-only skeptic approves or rejects against the confirmed template, base files, diff and check facts. A rejection goes back to the modeler as objections for a fresh round, up to the round cap. The page shows what changed, the check results, a one-run preview, the code diff, and the skeptic's verdict.
+5. **Simulate:** runs the twin (normal conditions, no re-plan, re-planned) and shows demand served, lost units, cost and the figure. Simulation is enabled only after skeptic approval.
 
-**Not built yet:** the skeptic review, the orchestrator's commit, and the interpreter's explanation and follow-up questions. The page says so where each would go.
+**Not built yet:** the orchestrator's commit and the interpreter's explanation and follow-up questions. The page says so where each would go.
 
 Drafts, templates and runs go to `work/` (git-ignored). The offline UI test is `tests/test_ui.py`, which uses scripted LLM replies.
 
@@ -167,4 +167,4 @@ Re-planning barely helps here: capacity was set at average production (total cap
 PLANT03 is the only plant for about 75% of orders, so its loss cannot be rerouted. PLANT02's families can also be made at PLANT03 and PLANT10, so re-planning recovers fully.
 
 ## Not built yet
-The agents and orchestrator, SQLite store, Streamlit interface, version control of scenario folders (git is not initialized yet), transfers between warehouses, and the hard level. See `../ARCHITECTURE_PLAN.md`.
+The orchestrator's commit step, the interpreter, SQLite store, transfers between warehouses, and the hard level.
