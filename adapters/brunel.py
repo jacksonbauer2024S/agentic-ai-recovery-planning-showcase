@@ -1,4 +1,4 @@
-"""Build datasets/medium-brunel from the Brunel supply chain logistics dataset (rp_supplynetpy_lp/data/Brunel).
+"""Build datasets/medium-brunel from the Brunel supply chain logistics dataset (raw_data/Brunel).
 
   python -m adapters.brunel
 
@@ -37,7 +37,7 @@ import numpy as np
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]                                  # the digital_twin/ folder
-XLSX = ROOT.parent / "rp_supplynetpy_lp" / "data" / "Brunel" / "brunel-data.xlsx"
+XLSX = ROOT / "raw_data" / "Brunel" / "brunel-data.xlsx"
 OUT = ROOT / "datasets" / "medium-brunel"
 DEST = "PORT09"            # every Brunel order goes to this port
 TOP_CUSTOMERS = 9          # the largest customers become their own demand points; the rest are grouped
@@ -104,7 +104,8 @@ def main() -> None:
     orders["plants"] = orders.apply(allowed, axis=1)
     fam_sizes = orders["plants"].value_counts()                      # largest family first
     fam_id = {s: f"F{i + 1:02d}" for i, s in enumerate(fam_sizes.index)}
-    orders["family"] = orders["plants"].map(fam_id)
+    # plain dict lookup: Series.map with tuple keys can turn them into a MultiIndex and fail
+    orders["family"] = [fam_id[t] for t in orders["plants"]]
 
     # ---- 2b. demand point of each order: one of the largest customers, or "all others"
     top = orders["Customer"].value_counts().head(TOP_CUSTOMERS).index.tolist()

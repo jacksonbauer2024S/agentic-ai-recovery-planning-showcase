@@ -1,0 +1,10 @@
+{
+  "disruption_name": "China supplier failure",
+  "disruption_type": "supplier_failure",
+  "supplier_id": "S4",
+  "impact_pct": 100,
+  "start_week": 8,
+  "end_week": 16,
+  "description": "Supplier D (China) accepts no orders in weeks 8-16.",
+  "location": "China"
+}

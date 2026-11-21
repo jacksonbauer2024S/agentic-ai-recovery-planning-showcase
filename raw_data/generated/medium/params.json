@@ -1,0 +1,23 @@
+{
+  "horizon_weeks": 26,
+  "initial_inventory": 1200,
+  "holding_cost_per_unit_week": 0.2,
+  "lost_demand_penalty": 50,
+  "simple_simulation": {
+    "demand_sd": 15,
+    "runs": 500,
+    "seed": 42
+  },
+  "simulation": {
+    "days_per_week": 7,
+    "reorder_point_s": 1350,
+    "order_up_to_S": 1650,
+    "warehouse_capacity": 4000,
+    "supplier_storage_capacity": 4500,
+    "customer_orders_per_day": 2.8571,
+    "order_size_min": 10,
+    "order_size_max": 20,
+    "runs": 50,
+    "seed": 42
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "disruption_name": "Vietnam capacity loss",
+  "disruption_type": "capacity_loss",
+  "supplier_id": "S1",
+  "impact_pct": 20,
+  "start_week": 3,
+  "end_week": 8,
+  "description": "Supplier A (Vietnam) loses 20% of its weekly capacity in weeks 3-8.",
+  "location": "Vietnam"
+}

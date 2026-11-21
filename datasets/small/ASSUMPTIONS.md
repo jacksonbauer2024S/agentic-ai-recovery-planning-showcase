@@ -1,6 +1,6 @@
 # Small dataset: sources and assumptions
 
-Built by `adapters/generated.py` from `rp_supplynetpy_lp/data/generated/small` (the original generated example).
+Built by `adapters/generated.py` from `raw_data/generated/small` (the original generated example).
 
 ## Taken from the small dataset
 | Item | Value |

@@ -1,0 +1,7 @@
+supplier_id,name,country,unit_cost,lead_time_weeks,capacity_per_week
+S1,Supplier A,Vietnam,11,2,90
+S2,Supplier B,Taiwan,10,3,130
+S3,Supplier C,Mexico,13,1,70
+S4,Supplier D,China,9.5,4,110
+S5,Supplier E,India,10.5,3,60
+S6,Supplier F,USA,15,1,50
