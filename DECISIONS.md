@@ -2,6 +2,27 @@
 
 What was built, the decisions behind it (who made them), and what to keep in mind. Newest first.
 
+## 2026-11-20: self-contained repository (environment and raw data)
+
+### What was done
+1. **Environment inside the repository:**
+   - `.venv/` (git-ignored) is created with Python 3.12.7.
+   - It holds exactly the same 60 package versions as the old `rp_supplynetpy_lp/.venv`.
+   - These are recorded in `requirements-lock.txt`; `requirements.txt` still lists only the direct dependencies.
+2. **Raw data moved into `raw_data/`** from `rp_supplynetpy_lp/data/`, with sources and licenses in `raw_data/README.md`.
+   - The SupplyGraph clone's own `.git` folder is left out, so it is plain files, not a nested repository.
+   - The adapters now read from `raw_data/`.
+3. **Fixed the Brunel adapter.**
+   - It failed with the current environment: `Series.map` with tuple keys made a MultiIndex.
+   - A plain dictionary lookup replaces it, and the rebuilt dataset is byte-identical to the committed one.
+
+### Verified with `rp_supplynetpy_lp/` renamed (unreachable)
+- All three datasets rebuild from `raw_data/` with no data changes. Only the source path in `datasets/small/ASSUMPTIONS.md` changed.
+- Tests: 53 passed, 1 skipped.
+- Re-running two scenarios gives identical numbers. The only difference is the recorded hash of the base `optimization_engine.py`, which changed with the comments-only reading guide.
+
+`rp_supplynetpy_lp/` is no longer needed by `digital_twin/` (it remains outside the repository as the first prototype).
+
 ## 2026-11-17: five compound disruptions for medium-brunel (branch ibrahim-dev)
 
 Written by hand as reference scenarios (and a future test set for the modeler agent); each combines two or more

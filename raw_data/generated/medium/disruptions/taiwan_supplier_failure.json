@@ -1,0 +1,10 @@
+{
+  "disruption_name": "Taiwan supplier failure",
+  "disruption_type": "supplier_failure",
+  "supplier_id": "S2",
+  "impact_pct": 100,
+  "start_week": 6,
+  "end_week": 18,
+  "description": "Supplier B (Taiwan) accepts no orders in weeks 6-18.",
+  "location": "Taiwan"
+}

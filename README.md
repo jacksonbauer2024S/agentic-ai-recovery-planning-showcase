@@ -21,12 +21,12 @@ The same model and code run for every dataset; only the data changes.
 
 ```bash
 cd digital_twin
-# environment (the one in ../rp_supplynetpy_lp/.venv already has everything)
-python -m venv .venv && source .venv/bin/activate && pip install -r requirements.txt
+# environment: Python 3.12, exact tested versions (requirements.txt lists the direct dependencies)
+python3.12 -m venv .venv && source .venv/bin/activate && pip install -r requirements-lock.txt
 
-python -m adapters.generated        # builds datasets/small
-python -m adapters.supplygraph      # builds datasets/medium-supplygraph from ../rp_supplynetpy_lp/data/SupplyGraph
-python -m adapters.brunel           # builds datasets/medium-brunel from ../rp_supplynetpy_lp/data/Brunel
+python -m adapters.generated        # builds datasets/small from raw_data/generated/small
+python -m adapters.supplygraph      # builds datasets/medium-supplygraph from raw_data/SupplyGraph
+python -m adapters.brunel           # builds datasets/medium-brunel from raw_data/Brunel
 
 python -m twin.cli check --dataset datasets/small --scenario scenarios/small/taiwan_capacity_loss
 python -m twin.cli run   --dataset datasets/small --scenario scenarios/small/taiwan_capacity_loss
@@ -42,7 +42,7 @@ Each run writes `outputs/<dataset>/<scenario>/sim_results.json` and `twin_result
 ## Streamlit interface
 
 ```bash
-streamlit run ui/app.py        # from this folder; opens http://localhost:8501
+streamlit run ui/app.py --server.port 8766 --server.address 127.0.0.1   # any free port; 8501 is taken on the shared server
 ```
 
 It needs the VT ARC key in `.env` (see `agents/README.md`). The page takes you through these steps:
@@ -64,7 +64,7 @@ This folder is a git repository; its default branch is `main`.
 - **`main`** holds the base model: the base `twin/optimization_engine.py` and `twin/world.py`, the datasets, and the demonstration scenarios. Disruptions are never edited on `main`.
 - **One branch per scenario,** `scenario/<dataset>/<name>`, created from `main`. It holds only the new folder `scenarios/<dataset>/<name>/` and its outputs, so its diff against `main` is exactly the disruption.
 - **Commits are made by the orchestrator only,** after `check` passes and the skeptic approves. `sim_results.json` records the content hashes of the model files that ran (`model_version`).
-- **The raw source data is not in the repository.** The adapters read it from `../rp_supplynetpy_lp/data/`: the generated small example, the SupplyGraph clone (github.com/CIOL-SUST/SupplyGraph, commit 0e6d010) and the Brunel workbook. The built `datasets/` are committed, so the twin runs without them.
+- **The raw source data is in `raw_data/`** (see `raw_data/README.md`): the generated small example, a copy of SupplyGraph (github.com/CIOL-SUST/SupplyGraph, commit 0e6d010, LGPL-2.1) and the Brunel workbook. The adapters rebuild `datasets/` from it; the built datasets are committed too.
 
 ## How it works
 

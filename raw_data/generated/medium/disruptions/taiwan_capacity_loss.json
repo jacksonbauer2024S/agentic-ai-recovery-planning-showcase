@@ -1,0 +1,10 @@
+{
+  "disruption_name": "Taiwan capacity loss",
+  "disruption_type": "capacity_loss",
+  "supplier_id": "S2",
+  "impact_pct": 40,
+  "start_week": 5,
+  "end_week": 14,
+  "description": "Supplier B (Taiwan) loses 40% of its weekly capacity in weeks 5-14.",
+  "location": "Taiwan"
+}

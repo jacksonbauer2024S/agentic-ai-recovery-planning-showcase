@@ -1,4 +1,4 @@
-"""Build datasets/medium-supplygraph from the SupplyGraph dataset (rp_supplynetpy_lp/data/SupplyGraph).
+"""Build datasets/medium-supplygraph from the SupplyGraph dataset (raw_data/SupplyGraph).
 
   python -m adapters.supplygraph
 
@@ -43,7 +43,7 @@ from pathlib import Path
 import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]                     # the digital_twin/ folder
-RAW = ROOT.parent / "rp_supplynetpy_lp" / "data" / "SupplyGraph" / "Raw Dataset" / "Homogenoeus"
+RAW = ROOT / "raw_data" / "SupplyGraph" / "Raw Dataset" / "Homogenoeus"
 OUT = ROOT / "datasets" / "medium-supplygraph"                             # where this adapter writes
 BASE_DAY = "2023-03-30"                                        # the real day used as mean demand
 SEED = 2026                                                    # seed for all generated values

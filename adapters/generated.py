@@ -1,4 +1,4 @@
-"""Build datasets/small from the generated small dataset (rp_supplynetpy_lp/data/generated/small).
+"""Build datasets/small from the generated small dataset (raw_data/generated/small).
 
   python -m adapters.generated
 
@@ -22,7 +22,7 @@ import json
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]                                   # the digital_twin/ folder
-SMALL = ROOT.parent / "rp_supplynetpy_lp" / "data" / "generated" / "small"   # the original example's data
+SMALL = ROOT / "raw_data" / "generated" / "small"   # the original example's data
 OUT = ROOT / "datasets" / "small"                                            # where this adapter writes
 
 
@@ -90,7 +90,7 @@ def main() -> None:
     # ---- ASSUMPTIONS.md: a record of every value and where it came from
     (OUT / "ASSUMPTIONS.md").write_text(f"""# Small dataset: sources and assumptions
 
-Built by `adapters/generated.py` from `rp_supplynetpy_lp/data/generated/small` (the original generated example).
+Built by `adapters/generated.py` from `raw_data/generated/small` (the original generated example).
 
 ## Taken from the small dataset
 | Item | Value |
