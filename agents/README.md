@@ -1,6 +1,6 @@
 # Agents
 
-Built so far: the **modeler**. Skeptic, interpreter and orchestrator plug into the interfaces below.
+Built so far: the **modeler** and the read-only **skeptic** (with a bounded review loop). The interpreter and orchestrator plug into the interfaces below.
 
 ## Setup (Windows PowerShell, from the repository root)
 
@@ -19,10 +19,11 @@ modeler when one is live.
 ## Use
 
 ```
-python -m agents.cli model --dataset datasets/small "Our supplier in Taiwan lost half its capacity in weeks 4 to 9."
+python -m agents.cli model --dataset datasets/small "Our supplier in Taiwan lost half its capacity in weeks 4 to 9." --review
 python -m agents.cli parse --dataset datasets/medium-brunel "PLANT02 is down from day 15 to day 28."
 python -m agents.cli draft --dataset datasets/small --template work/templates/taiwan_capacity_loss.json
-python -m pytest -q tests/test_modeler.py                 # offline (scripted LLM)
+python -m agents.cli review --result work/drafts/small/taiwan_capacity_loss/round_1.result.json
+python -m pytest -q tests/test_modeler.py tests/test_skeptic.py     # offline (scripted LLM)
 $env:RUN_LIVE="1"; python -m pytest -q tests/test_modeler.py -k live   # against VT ARC
 ```
 
@@ -37,12 +38,16 @@ reasoning, never shown to the skeptic) and `work/llm_logs/` (model, seconds and 
 | 2-3 parse the report | `Modeler.parse()` -> `ParseResult` | every value must be quoted from the user's words, every ID must exist; otherwise it becomes a question (no assumptions) |
 | 4-5 confirm | `ParseResult.confirmation_text` (written by code, not the LLM) | orchestrator shows it in the approval pop-up |
 | 6-7 draft | `Modeler.draft()` -> `ModelerResult` | only editable functions; base signatures; no unknown IDs, imports, I/O or writes to `net`; twin `check` (compile, every parameter evaluated, test simulation); no relaxation of capacities/prices/lead times; up to `MODELER_MAX_ATTEMPTS` repairs, each from a fresh prompt |
-| 8-10 checks + skeptic | `ModelerResult.skeptic_packet()` | template, diff, check facts, guard findings; never the modeler's reasoning |
-| 11 objections | `Modeler.revise(result, objections)` | next round, new folder `round_N+1` |
+| 8-10 checks + skeptic | `Skeptic.review()` -> `SkepticResult` | read-only review of template, base files, edited files, diff, check facts and warnings; evidence ids and every warning judgment are validated in code; never sees the modeler's reasoning |
+| 11 objections | `review_and_revise()` / `Modeler.revise(result, objections)` | rejected round -> fresh modeler round `round_N+1`, up to `SKEPTIC_MAX_ROUNDS`; open objections returned at the cap |
 | infeasible | `status="infeasible"` | reported with the conflicting constraint names, never loosened |
 | 22 follow-up | `Modeler.parse(question, dataset, previous_template=...)` | revises the confirmed template |
 
-Statuses: `ready_for_review`, `check_failed`, `infeasible`, `cannot_express` (needs a base-model change), `llm_unavailable`.
+Modeler statuses: `ready_for_review`, `check_failed`, `infeasible`, `cannot_express` (needs a base-model change),
+`llm_unavailable`, `environment_error`.
+
+Skeptic statuses: `approved`, `rejected`, `invalid` (malformed or ungrounded verdict), `llm_unavailable`.
+The review loop's final statuses: `approved`, `rejected` (round cap), or the modeler/skeptic failure status.
 
 ## For the orchestrator (not built here)
 

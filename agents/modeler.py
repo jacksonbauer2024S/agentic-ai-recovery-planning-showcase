@@ -25,8 +25,10 @@ The LLM is injected (`llm=`), so tests run with agents.llm.FakeLLM and the orche
 """
 from __future__ import annotations
 
+import importlib.util
 import json
 import re
+import sys
 import time
 from pathlib import Path
 
@@ -57,6 +59,12 @@ KEYWORDS = {"start_period": ("start", "begin", "when", "period", "week", "day", 
             "impact_pct": ("%", "percent", "how much", "impact", "capacity", "size"),
             "disruption_type": ("type", "kind", "what happened")}
 WRITTEN_BY_MODEL = {"disruption_name", "description"}       # the agent's own wording, confirmed by the user
+CHECK_MODULES = ("simpy", "SupplyNetPy", "highspy", "numpy", "scipy", "pandas")
+
+
+def _missing_check_modules() -> list[str]:
+    """Modules the automatic check needs; a wrong Python environment must fail once, not once per attempt."""
+    return [m for m in CHECK_MODULES if importlib.util.find_spec(m) is None]
 
 
 def _norm(s: str) -> str:
@@ -236,6 +244,12 @@ class Modeler:
         tpl = DisruptionTemplate.model_validate(template).to_json_dict()
         folder = self.work / "drafts" / dataset.name / (name or slug(tpl["disruption_name"])) / f"round_{round}"
         base = dict(dataset=str(dataset), template=tpl, draft_folder=str(folder), round=round)
+        missing = _missing_check_modules()
+        if missing:
+            return ModelerResult(status="environment_error", **base, message=(
+                "The automatic check cannot run in the Python environment that started the app: missing "
+                f"{', '.join(missing)}. Install requirements.txt there, or run with the project's virtual "
+                f"environment (for example: source .venv/bin/activate). Interpreter: {sys.executable}"))
         problems = twin_models.template_problems(tpl, H)
         if problems:
             return ModelerResult(status="check_failed", message="; ".join(problems), **base)

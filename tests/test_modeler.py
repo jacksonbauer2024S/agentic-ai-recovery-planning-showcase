@@ -186,6 +186,16 @@ def test_revise_starts_a_new_round_with_objections(work):
 
 
 # ---- plumbing
+def test_missing_environment_fails_once_without_calling_llm(work, monkeypatch):
+    """A wrong Python environment is reported once, instead of failing all repair attempts with 'check crashed'."""
+    import agents.modeler as modeler_mod
+    monkeypatch.setattr(modeler_mod, "_missing_check_modules", lambda: ["simpy"])
+    fake = FakeLLM([])
+    res = Modeler(fake, work=work).draft(TAIWAN, SMALL)
+    assert res.status == "environment_error" and "simpy" in res.message
+    assert fake.calls == []
+
+
 def test_env_file_parsing(tmp_path):
     f = tmp_path / ".env"
     f.write_text('# c\nVT_ARC_API_KEY="sk-abc"\nexport LLM_MODEL=auto # pick best\nEMPTY=\n')

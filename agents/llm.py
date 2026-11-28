@@ -159,50 +159,86 @@ class LLMClient(_Base):
 
     # ---- chat
     def chat(self, messages: list[dict], max_tokens: int | None = None, temperature: float | None = None) -> str:
-        order = getattr(self, "_order", None) or [self.model]
-        tried = []
-        for model in [self.model] + [m for m in order if m != self.model]:
-            for attempt in range(self.cfg.max_retries):
-                t0 = time.time()
-                body = {"model": model, "messages": messages,
-                        "temperature": self.cfg.temperature if temperature is None else temperature,
-                        "max_tokens": max_tokens or self.cfg.max_tokens, "seed": 7}
-                rec = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "role": self.role, "model": model}
+        """Ask the models in preference order. Empty content caused by a reasoning-token limit moves to the
+        next model immediately; only a network/HTTP failure is retried on the same model."""
+        order = list(getattr(self, "_order", None) or [self.model])
+        if self.model in order:
+            order = [self.model] + [m for m in order if m != self.model]
+        tried: list[str] = []
+        received_response = False
+        last_error = ""
+        # Cached model lists can be stale. After one full pass, refresh the live list and try any new model once.
+        for wave in range(2):
+            for model in [m for m in order if m not in tried]:
+                tried.append(model)
+                for attempt in range(self.cfg.max_retries):
+                    t0 = time.time()
+                    limit = max_tokens or self.cfg.max_tokens
+                    body = {"model": model, "messages": messages,
+                            "temperature": self.cfg.temperature if temperature is None else temperature,
+                            "max_tokens": limit, "seed": 7}
+                    rec = {"t": time.strftime("%Y-%m-%dT%H:%M:%S"), "role": self.role, "model": model}
+                    try:
+                        data = self._request("/chat/completions", body)
+                        received_response = True
+                        msg = data["choices"][0]["message"]
+                        text = msg.get("content") or ""
+                        finish = data["choices"][0].get("finish_reason")
+                        usage = data.get("usage") or {}
+                        if not text.strip():
+                            details = usage.get("completion_tokens_details") or {}
+                            reasoning = int(details.get("reasoning_tokens") or 0)
+                            last_error = (f"empty content (finish={finish!r}, "
+                                          f"completion_tokens={usage.get('completion_tokens')}, "
+                                          f"reasoning_tokens={reasoning}, max_tokens={limit})")
+                            rec.update(ok=False, seconds=round(time.time() - t0, 1), usage=usage,
+                                       finish=finish, error=last_error)
+                            if os.environ.get("LLM_LOG_CONTENT") == "1":
+                                rec.update(messages=messages, reply=text)
+                            self._log(rec)
+                            if finish == "length" or reasoning >= limit:
+                                break                     # same prompt/limit will repeat: try the next model
+                            time.sleep(min(30, 3 * 2 ** attempt))
+                            continue
+                        rec.update(ok=True, seconds=round(time.time() - t0, 1), usage=usage, finish=finish)
+                        if os.environ.get("LLM_LOG_CONTENT") == "1":
+                            rec.update(messages=messages, reply=text)
+                        self._log(rec)
+                        if model != self.model:              # remember the model that answered
+                            self.model = _ROLE_MODEL[self.role] = model
+                        return text
+                    except urllib.error.HTTPError as e:
+                        detail = e.read().decode(errors="replace")[:300]
+                        rec.update(ok=False, seconds=round(time.time() - t0, 1), error=f"HTTP {e.code}: {detail}")
+                        self._log(rec)
+                        if e.code in (401, 403):
+                            raise LLMUnavailable(f"VT ARC rejected the API key (HTTP {e.code})") from e
+                        if e.code in (404, 400) and "model" in detail.lower():
+                            break                             # this model is gone: try the next one
+                        if e.code == 429:                     # our own concurrency limit: wait, same model
+                            time.sleep(min(60, 5 * 2 ** attempt))
+                            continue
+                        if e.code in (500, 502, 503, 504):     # model overloaded or timed out: next model now
+                            break
+                        raise LLMError(f"HTTP {e.code} from VT ARC: {detail}") from e
+                    except (urllib.error.URLError, TimeoutError, OSError, KeyError) as e:
+                        rec.update(ok=False, seconds=round(time.time() - t0, 1),
+                                   error=f"{type(e).__name__}: {e}")
+                        self._log(rec)
+                        last_error = f"{type(e).__name__}: {e}"
+                        if isinstance(e, (TimeoutError,)) or "timed out" in str(e):
+                            break                             # a slow model: do not wait for it again
+                        time.sleep(min(30, 3 * 2 ** attempt))
+            if wave == 0:
+                # force a fresh /models lookup, then try models the cached order did not know about
                 try:
-                    data = self._request("/chat/completions", body)
-                    msg = data["choices"][0]["message"]
-                    text = msg.get("content") or ""
-                    rec.update(ok=True, seconds=round(time.time() - t0, 1), usage=data.get("usage"),
-                               finish=data["choices"][0].get("finish_reason"))
-                    if os.environ.get("LLM_LOG_CONTENT") == "1":
-                        rec.update(messages=messages, reply=text)
-                    self._log(rec)
-                    if not text.strip():
-                        raise LLMError("empty content (the model may have spent its tokens on reasoning)")
-                    if model != self.model:              # remember the model that answered
-                        self.model = _ROLE_MODEL[self.role] = model
-                    return text
-                except urllib.error.HTTPError as e:
-                    detail = e.read().decode(errors="replace")[:300]
-                    rec.update(ok=False, seconds=round(time.time() - t0, 1), error=f"HTTP {e.code}: {detail}")
-                    self._log(rec)
-                    if e.code in (401, 403):
-                        raise LLMUnavailable(f"VT ARC rejected the API key (HTTP {e.code})") from e
-                    if e.code in (404, 400) and "model" in detail.lower():
-                        break                             # this model is gone: try the next one
-                    if e.code == 429:                     # our own concurrency limit: wait, same model
-                        time.sleep(min(60, 5 * 2 ** attempt))
-                        continue
-                    if e.code in (500, 502, 503, 504):     # model overloaded or timed out: next model now
-                        break
-                    raise LLMError(f"HTTP {e.code} from VT ARC: {detail}") from e
-                except (urllib.error.URLError, TimeoutError, OSError, LLMError, KeyError) as e:
-                    rec.update(ok=False, seconds=round(time.time() - t0, 1), error=f"{type(e).__name__}: {e}")
-                    self._log(rec)
-                    if isinstance(e, (TimeoutError,)) or "timed out" in str(e):
-                        break                             # a slow model: do not wait for it again
-                    time.sleep(min(30, 3 * 2 ** attempt))
-            tried.append(model)
+                    _MODEL_CACHE.pop(self.cfg.base_url, None)
+                    order = self._candidates()
+                except LLMUnavailable:
+                    break
+        if received_response:
+            raise LLMUnavailable(f"{self.role}: no usable reply from VT ARC after trying {tried}. "
+                                 f"Last error: {last_error}")
         raise LLMUnavailable(f"{self.role}: no reply from VT ARC after trying {tried}")
 
 
