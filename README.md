@@ -59,6 +59,8 @@ Drafts, templates and runs go to `work/` (git-ignored). The offline UI test is `
 
 ## Version control
 
+**Automated tests (CI):** `.github/workflows/tests.yml` runs the offline test suite on every pull request and every push to `main`. It installs `requirements-lock.txt` with Python 3.12, uses no API key, and shows a check mark or a cross on the pull request.
+
 This folder is a git repository; its default branch is `main`.
 
 - **`main`** holds the base model: the base `twin/optimization_engine.py` and `twin/world.py`, the datasets, and the demonstration scenarios. Disruptions are never edited on `main`.
