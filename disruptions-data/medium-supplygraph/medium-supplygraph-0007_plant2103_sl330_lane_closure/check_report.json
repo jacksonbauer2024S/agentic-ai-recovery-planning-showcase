@@ -1,0 +1,75 @@
+{
+  "ok": true,
+  "dataset": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/datasets/medium-supplygraph",
+  "scenario": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/disruptions-data/medium-supplygraph/medium-supplygraph-0007_plant2103_sl330_lane_closure/model",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed route_available"
+      ],
+      "world.py": [
+        "changed route_open"
+      ]
+    },
+    "planner_parameters": [
+      "route_available[PL2103,POP001L12P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POP002L09P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POP005L04P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POP500M24P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POPF01L12P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POV001L24P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POV002L09P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POV005L04P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,POV500M24P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,SOP001L12P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,SOS001L12P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,SOS002L09P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,SOS003L04P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,SOS005L04P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,SOS008L02P,SL330] periods 4-18: True -> False",
+      "route_available[PL2103,SOS500M24P,SL330] periods 4-18: True -> False"
+    ],
+    "world_parameters": [
+      "route_open[PL2103,POP001L12P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POP002L09P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POP005L04P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POP500M24P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POPF01L12P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POV001L24P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POV002L09P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POV005L04P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,POV500M24P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,SOP001L12P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,SOS001L12P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,SOS002L09P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,SOS003L04P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,SOS005L04P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,SOS008L02P,SL330] periods 4-18: True -> False",
+      "route_open[PL2103,SOS500M24P,SL330] periods 4-18: True -> False"
+    ],
+    "belief_vs_truth": []
+  },
+  "test_run": {
+    "seconds": 187.5,
+    "nominal": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "do_nothing": {
+      "fill_rate": 0.8708,
+      "lost_units": 270604.6,
+      "overall_cost": 8251564.74,
+      "refused_units": 36586.71
+    },
+    "recovery": {
+      "fill_rate": 0.8819,
+      "lost_units": 247422.12,
+      "overall_cost": 8156620.33,
+      "refused_units": 0.0
+    }
+  }
+}

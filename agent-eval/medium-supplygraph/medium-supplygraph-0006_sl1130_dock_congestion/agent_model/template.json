@@ -1,0 +1,18 @@
+{
+  "disruption_name": "sl1130 dock congestion",
+  "description": "The receiving dock at storage location SL1130 is congested: every delivery to SL1130 ordered from day 22 to day 42 takes 2 extra days.",
+  "start_period": 21,
+  "end_period": 41,
+  "known_from_period": 21,
+  "details": {
+    "disruption_type": null,
+    "supplier_id": null,
+    "product_id": null,
+    "warehouse_id": "SL1130",
+    "impact_pct": null,
+    "location": null,
+    "delay_periods": 2,
+    "lanes": "all lanes into SL1130 (25 plants)",
+    "note": "SupplyGraph has no ports; the shared node delaying several suppliers is SL1130's dock"
+  }
+}

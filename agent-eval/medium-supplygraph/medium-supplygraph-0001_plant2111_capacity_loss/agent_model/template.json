@@ -1,0 +1,16 @@
+{
+  "disruption_name": "plant2111 capacity loss",
+  "description": "A boiler failure at Plant 2111 cuts its output in half from day 8 to day 28.",
+  "start_period": 7,
+  "end_period": 27,
+  "known_from_period": 7,
+  "details": {
+    "disruption_type": null,
+    "supplier_id": "PL2111",
+    "product_id": null,
+    "warehouse_id": null,
+    "impact_pct": 50.0,
+    "location": null,
+    "applies_to": "all products of PL2111"
+  }
+}

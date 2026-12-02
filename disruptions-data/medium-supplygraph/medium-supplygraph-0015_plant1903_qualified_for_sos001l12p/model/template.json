@@ -1,0 +1,14 @@
+{
+  "disruption_name": "plant1903 qualified for sos001l12p",
+  "description": "Plant 1903 has been qualified to make SOS001L12P: up to 600 units a day, on top of its current output, from day 15 until the end of the horizon, at 3.10 a unit, using its existing routes.",
+  "start_period": 14,
+  "end_period": 55,
+  "known_from_period": 14,
+  "details": {
+    "supplier_id": "PL1903",
+    "product_id": "SOS001L12P",
+    "capacity_per_period": 600,
+    "unit_price": 3.1,
+    "supplier_total": "raised by 600 from period 14 (the new line adds output)"
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0004_plant2117_escalating_strike",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft is a faithful, authorized implementation of template T1. Supplier PL2117's offer_capacity and supplier_capacity are cut by 25% in periods 10-16, 50% in 17-23 and 75% in 24-30, exactly matching the confirmed steps, window (start 10, end 30) and supplier ID, with product_id null correctly interpreted as all PL2117 products (16 offers plus the shared supplier limit). The identical edit is applied to optimization_engine.py (planner belief, k) and world.py (truth, t), consistent with known_from_period = 10, so belief and truth agree and no belief_vs_truth issue arises. Capacity is only reduced (no relaxation: no price, lead time, route, warehouse limit or extra constraint touched), all changes stay inside the confirmed IDs and window (period 31+ returns to base capacity, matching 'back to normal on day 32'), solve_window, confirm_orders, extra_processes, imports and all other parameter functions are untouched, and every edit carries a DISRUPTION EDIT comment restating the template. The deterministic check is ok with no warnings, and the change list (C1-C106) matches the diff exactly.",
+  "seconds": 229.9,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0004_plant2117_escalating_strike/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 51,
+      "agent": 51,
+      "matching": 51,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 51,
+      "agent": 51,
+      "matching": 51,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

@@ -1,0 +1,581 @@
+{
+  "id": "medium-supplygraph-0002",
+  "instance": "medium-supplygraph",
+  "report_text": "A fire shuts Plant 2120 completely from day 30 to day 34.",
+  "cause_class": "internal",
+  "classes": [
+    "1.2"
+  ],
+  "attributes": {
+    "scope": "one_supplier",
+    "severity": "total",
+    "time_profile": "window",
+    "timing": "mid_horizon",
+    "sourcing_exposure": "multi_sourced",
+    "duration_vs_stock": "absorbed_by_starting_stock",
+    "notice": "immediate",
+    "composition": "single"
+  },
+  "template": {
+    "disruption_name": "plant2120 fire outage",
+    "description": "A fire shuts Plant 2120 completely from day 30 to day 34.",
+    "start_period": 29,
+    "end_period": 33,
+    "known_from_period": 29,
+    "details": {
+      "supplier_id": "PL2120",
+      "impact_pct": 100,
+      "applies_to": "all products of PL2120"
+    }
+  },
+  "expected_changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PL2120,POP001L12P] periods 29-33: 105.041 -> 0",
+      "offer_capacity[PL2120,POP002L09P] periods 29-33: 14.8507 -> 0",
+      "offer_capacity[PL2120,POP005L04P] periods 29-33: 8.7992 -> 0",
+      "offer_capacity[PL2120,POP500M24P] periods 29-33: 24.6659 -> 0",
+      "offer_capacity[PL2120,POV001L24P] periods 29-33: 133.69 -> 0",
+      "offer_capacity[PL2120,POV002L09P] periods 29-33: 47.167 -> 0",
+      "offer_capacity[PL2120,POV005L04P] periods 29-33: 30.0715 -> 0",
+      "offer_capacity[PL2120,POV500M24P] periods 29-33: 80.8939 -> 0",
+      "offer_capacity[PL2120,SOS001L12P] periods 29-33: 623.408 -> 0",
+      "offer_capacity[PL2120,SOS002L09P] periods 29-33: 396.553 -> 0",
+      "offer_capacity[PL2120,SOS003L04P] periods 29-33: 83.6621 -> 0",
+      "offer_capacity[PL2120,SOS005L04P] periods 29-33: 559.119 -> 0",
+      "offer_capacity[PL2120,SOS008L02P] periods 29-33: 38.2403 -> 0",
+      "offer_capacity[PL2120,SOS250M48P] periods 29-33: 32.607 -> 0",
+      "offer_capacity[PL2120,SOS500M24P] periods 29-33: 234.099 -> 0",
+      "supplier_capacity[PL2120] periods 29-33: 2412.87 -> 0"
+    ],
+    "world_parameters": [
+      "offer_capacity[PL2120,POP001L12P] periods 29-33: 105.041 -> 0",
+      "offer_capacity[PL2120,POP002L09P] periods 29-33: 14.8507 -> 0",
+      "offer_capacity[PL2120,POP005L04P] periods 29-33: 8.7992 -> 0",
+      "offer_capacity[PL2120,POP500M24P] periods 29-33: 24.6659 -> 0",
+      "offer_capacity[PL2120,POV001L24P] periods 29-33: 133.69 -> 0",
+      "offer_capacity[PL2120,POV002L09P] periods 29-33: 47.167 -> 0",
+      "offer_capacity[PL2120,POV005L04P] periods 29-33: 30.0715 -> 0",
+      "offer_capacity[PL2120,POV500M24P] periods 29-33: 80.8939 -> 0",
+      "offer_capacity[PL2120,SOS001L12P] periods 29-33: 623.408 -> 0",
+      "offer_capacity[PL2120,SOS002L09P] periods 29-33: 396.553 -> 0",
+      "offer_capacity[PL2120,SOS003L04P] periods 29-33: 83.6621 -> 0",
+      "offer_capacity[PL2120,SOS005L04P] periods 29-33: 559.119 -> 0",
+      "offer_capacity[PL2120,SOS008L02P] periods 29-33: 38.2403 -> 0",
+      "offer_capacity[PL2120,SOS250M48P] periods 29-33: 32.607 -> 0",
+      "offer_capacity[PL2120,SOS500M24P] periods 29-33: 234.099 -> 0",
+      "supplier_capacity[PL2120] periods 29-33: 2412.87 -> 0"
+    ]
+  },
+  "model_files": {
+    "optimization_engine": "model/optimization_engine.py",
+    "world": "model/world.py",
+    "template": "model/template.json",
+    "data": null
+  },
+  "model_version_before": {
+    "optimization_engine": "f07a20a89c51eed054023d38c9f2b3d008a72c7d86c762968acf5efc278c529a",
+    "world": "568e5f58ddc69e435f7488723a3a22ba0ad4e803bf598a09ad7a753fb5df92ec",
+    "data": "370ddd5907c37ab5626e85b8c05f8a0555b69d6697eb7e78996be82aa195ebf4"
+  },
+  "model_version_after": {
+    "optimization_engine": "697d853dffeeb43018b9abfbf25ad8c714344cdc16ba2bcfe08a29910f14ae44",
+    "world": "5e16d7e4c9b05eb1b23396658eca986ed03a41812b9cc10282a9e304786d16d3",
+    "data": "370ddd5907c37ab5626e85b8c05f8a0555b69d6697eb7e78996be82aa195ebf4"
+  },
+  "check_ok": true,
+  "check_warnings": [],
+  "outcome_class": "unrecoverable",
+  "outcome_reason": "recovery cost within 0.1% of do nothing, with lost demand",
+  "lp_reference": {
+    "baseline": {
+      "objective": 20788190.3182,
+      "fill_rate": 0.573882,
+      "lost_units": 1571777.7846,
+      "feasible": true
+    },
+    "do_nothing": {
+      "objective": null,
+      "fill_rate": null,
+      "lost_units": null,
+      "feasible": false,
+      "reason": "planning LP has no solution at period 0 (Infeasible); conflicting constraints: supplier_cap[PL2120,33], bounds of x[PL2120,POP001L12P,SL330,33], bounds of x[PL2120,POP001L12P,SL1130,33], bounds of x[PL2120,POP001L12P,SL1230,33], bounds of x[PL2120,POP001L12P,SL1430,33], bounds of x[PL2120,POP001L12P,SL1530,33], bounds of x[PL2120,POP001L12P,SL1630,33], bounds of x[PL2120,POP001L12P,SL1730,33], bounds of x[PL2120,POP001L12P,SL1830,33], bounds of x[PL2120,POP001L12P,SL1930,33], bounds of x[PL2120,"
+    },
+    "recovery": {
+      "objective": 20863176.6541,
+      "fill_rate": 0.570612,
+      "lost_units": 1583842.1241,
+      "feasible": true
+    }
+  },
+  "simulation": {
+    "seeds": [
+      11,
+      23,
+      37,
+      41,
+      53,
+      67,
+      79,
+      83,
+      97,
+      101
+    ],
+    "baseline": {
+      "per_seed": [
+        {
+          "seed": 11,
+          "cost": 7147740.0936,
+          "fill_rate": 0.938976,
+          "lost_units": 120644.7598,
+          "products_stocked_out": 20,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 23,
+          "cost": 7489238.584,
+          "fill_rate": 0.918269,
+          "lost_units": 162383.1032,
+          "products_stocked_out": 20,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 37,
+          "cost": 7272179.3785,
+          "fill_rate": 0.932863,
+          "lost_units": 137007.7817,
+          "products_stocked_out": 22,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 41,
+          "cost": 7059020.2355,
+          "fill_rate": 0.930262,
+          "lost_units": 134780.0832,
+          "products_stocked_out": 18,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 53,
+          "cost": 7561831.5423,
+          "fill_rate": 0.908648,
+          "lost_units": 187400.2963,
+          "products_stocked_out": 16,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 67,
+          "cost": 7325108.6377,
+          "fill_rate": 0.922801,
+          "lost_units": 155737.6766,
+          "products_stocked_out": 19,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 79,
+          "cost": 7058665.8425,
+          "fill_rate": 0.937725,
+          "lost_units": 124589.1394,
+          "products_stocked_out": 21,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 83,
+          "cost": 7142461.6503,
+          "fill_rate": 0.935797,
+          "lost_units": 129246.8307,
+          "products_stocked_out": 16,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 97,
+          "cost": 7250135.7663,
+          "fill_rate": 0.920316,
+          "lost_units": 158630.9455,
+          "products_stocked_out": 16,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        },
+        {
+          "seed": 101,
+          "cost": 7311755.952,
+          "fill_rate": 0.922622,
+          "lost_units": 156365.4144,
+          "products_stocked_out": 17,
+          "days_below_baseline_fill": 0,
+          "resilience_loss_area": 0.0,
+          "time_to_recover": 0
+        }
+      ],
+      "summary": {
+        "cost": {
+          "mean": 7261813.76827,
+          "std": 169354.665112,
+          "p05": 7058825.31935,
+          "p95": 7529164.711065
+        },
+        "fill_rate": {
+          "mean": 0.926828,
+          "std": 0.00986,
+          "p05": 0.912977,
+          "p95": 0.938413
+        },
+        "lost_units": {
+          "mean": 146678.60308,
+          "std": 20892.10082,
+          "p05": 122419.73062,
+          "p95": 176142.559405
+        },
+        "products_stocked_out": {
+          "mean": 18.5,
+          "std": 2.223611,
+          "p05": 16.0,
+          "p95": 21.55
+        },
+        "days_below_baseline_fill": {
+          "mean": 0.0,
+          "std": 0.0,
+          "p05": 0.0,
+          "p95": 0.0
+        },
+        "resilience_loss_area": {
+          "mean": 0.0,
+          "std": 0.0,
+          "p05": 0.0,
+          "p95": 0.0
+        },
+        "time_to_recover": {
+          "mean": 0.0,
+          "std": 0.0,
+          "p05": 0.0,
+          "p95": 0.0,
+          "runs_not_recovered": 0
+        }
+      }
+    },
+    "do_nothing": {
+      "per_seed": [
+        {
+          "seed": 11,
+          "cost": 7171063.7809,
+          "fill_rate": 0.935302,
+          "lost_units": 127909.5844,
+          "products_stocked_out": 24,
+          "days_below_baseline_fill": 13,
+          "resilience_loss_area": 0.186958,
+          "time_to_recover": 24
+        },
+        {
+          "seed": 23,
+          "cost": 7514496.9203,
+          "fill_rate": 0.914655,
+          "lost_units": 169563.5966,
+          "products_stocked_out": 21,
+          "days_below_baseline_fill": 12,
+          "resilience_loss_area": 0.205076,
+          "time_to_recover": 26
+        },
+        {
+          "seed": 37,
+          "cost": 7317471.1454,
+          "fill_rate": 0.928404,
+          "lost_units": 146107.7672,
+          "products_stocked_out": 23,
+          "days_below_baseline_fill": 15,
+          "resilience_loss_area": 0.206257,
+          "time_to_recover": null
+        },
+        {
+          "seed": 41,
+          "cost": 7061570.5823,
+          "fill_rate": 0.927812,
+          "lost_units": 139515.3218,
+          "products_stocked_out": 19,
+          "days_below_baseline_fill": 7,
+          "resilience_loss_area": 0.134922,
+          "time_to_recover": 9
+        },
+        {
+          "seed": 53,
+          "cost": 7598765.5661,
+          "fill_rate": 0.904486,
+          "lost_units": 195938.6838,
+          "products_stocked_out": 18,
+          "days_below_baseline_fill": 15,
+          "resilience_loss_area": 0.239909,
+          "time_to_recover": 21
+        },
+        {
+          "seed": 67,
+          "cost": 7346683.7092,
+          "fill_rate": 0.91916,
+          "lost_units": 163082.6326,
+          "products_stocked_out": 21,
+          "days_below_baseline_fill": 14,
+          "resilience_loss_area": 0.23082,
+          "time_to_recover": 26
+        },
+        {
+          "seed": 79,
+          "cost": 7096590.1106,
+          "fill_rate": 0.9334,
+          "lost_units": 133241.3353,
+          "products_stocked_out": 23,
+          "days_below_baseline_fill": 15,
+          "resilience_loss_area": 0.250474,
+          "time_to_recover": 25
+        },
+        {
+          "seed": 83,
+          "cost": 7173764.536,
+          "fill_rate": 0.931748,
+          "lost_units": 137396.4997,
+          "products_stocked_out": 20,
+          "days_below_baseline_fill": 12,
+          "resilience_loss_area": 0.198142,
+          "time_to_recover": 26
+        },
+        {
+          "seed": 97,
+          "cost": 7274819.2769,
+          "fill_rate": 0.916686,
+          "lost_units": 165857.3661,
+          "products_stocked_out": 18,
+          "days_below_baseline_fill": 7,
+          "resilience_loss_area": 0.166665,
+          "time_to_recover": 20
+        },
+        {
+          "seed": 101,
+          "cost": 7347570.9574,
+          "fill_rate": 0.918626,
+          "lost_units": 164442.1207,
+          "products_stocked_out": 23,
+          "days_below_baseline_fill": 16,
+          "resilience_loss_area": 0.211952,
+          "time_to_recover": null
+        }
+      ],
+      "summary": {
+        "cost": {
+          "mean": 7290279.65851,
+          "std": 173362.410268,
+          "p05": 7077329.370035,
+          "p95": 7560844.67549
+        },
+        "fill_rate": {
+          "mean": 0.923028,
+          "std": 0.009857,
+          "p05": 0.909062,
+          "p95": 0.934446
+        },
+        "lost_units": {
+          "mean": 154305.49082,
+          "std": 21059.904325,
+          "p05": 130308.872305,
+          "p95": 184069.89456
+        },
+        "products_stocked_out": {
+          "mean": 21.0,
+          "std": 2.211083,
+          "p05": 18.0,
+          "p95": 23.55
+        },
+        "days_below_baseline_fill": {
+          "mean": 12.6,
+          "std": 3.238655,
+          "p05": 7.0,
+          "p95": 15.55
+        },
+        "resilience_loss_area": {
+          "mean": 0.203118,
+          "std": 0.034514,
+          "p05": 0.149206,
+          "p95": 0.24572
+        },
+        "time_to_recover": {
+          "mean": 22.125,
+          "std": 5.792544,
+          "p05": 12.85,
+          "p95": 26.0,
+          "runs_not_recovered": 2
+        }
+      }
+    },
+    "recovery": {
+      "per_seed": [
+        {
+          "seed": 11,
+          "cost": 7172288.153,
+          "fill_rate": 0.935329,
+          "lost_units": 127855.6013,
+          "products_stocked_out": 23,
+          "days_below_baseline_fill": 13,
+          "resilience_loss_area": 0.185471,
+          "time_to_recover": 24
+        },
+        {
+          "seed": 23,
+          "cost": 7520128.2154,
+          "fill_rate": 0.914692,
+          "lost_units": 169490.2285,
+          "products_stocked_out": 20,
+          "days_below_baseline_fill": 11,
+          "resilience_loss_area": 0.204516,
+          "time_to_recover": 17
+        },
+        {
+          "seed": 37,
+          "cost": 7318711.823,
+          "fill_rate": 0.928522,
+          "lost_units": 145866.383,
+          "products_stocked_out": 22,
+          "days_below_baseline_fill": 14,
+          "resilience_loss_area": 0.19992,
+          "time_to_recover": null
+        },
+        {
+          "seed": 41,
+          "cost": 7067995.5332,
+          "fill_rate": 0.927775,
+          "lost_units": 139587.4322,
+          "products_stocked_out": 19,
+          "days_below_baseline_fill": 8,
+          "resilience_loss_area": 0.137056,
+          "time_to_recover": 26
+        },
+        {
+          "seed": 53,
+          "cost": 7611832.9504,
+          "fill_rate": 0.904461,
+          "lost_units": 195990.3213,
+          "products_stocked_out": 18,
+          "days_below_baseline_fill": 16,
+          "resilience_loss_area": 0.241251,
+          "time_to_recover": 21
+        },
+        {
+          "seed": 67,
+          "cost": 7357472.086,
+          "fill_rate": 0.919134,
+          "lost_units": 163136.8911,
+          "products_stocked_out": 21,
+          "days_below_baseline_fill": 14,
+          "resilience_loss_area": 0.232269,
+          "time_to_recover": 26
+        },
+        {
+          "seed": 79,
+          "cost": 7097167.3451,
+          "fill_rate": 0.933441,
+          "lost_units": 133158.4252,
+          "products_stocked_out": 22,
+          "days_below_baseline_fill": 14,
+          "resilience_loss_area": 0.246396,
+          "time_to_recover": 21
+        },
+        {
+          "seed": 83,
+          "cost": 7176054.7039,
+          "fill_rate": 0.931721,
+          "lost_units": 137451.3802,
+          "products_stocked_out": 19,
+          "days_below_baseline_fill": 14,
+          "resilience_loss_area": 0.200036,
+          "time_to_recover": 26
+        },
+        {
+          "seed": 97,
+          "cost": 7279809.5156,
+          "fill_rate": 0.916707,
+          "lost_units": 165816.5895,
+          "products_stocked_out": 17,
+          "days_below_baseline_fill": 7,
+          "resilience_loss_area": 0.165598,
+          "time_to_recover": 20
+        },
+        {
+          "seed": 101,
+          "cost": 7348061.731,
+          "fill_rate": 0.918629,
+          "lost_units": 164436.066,
+          "products_stocked_out": 23,
+          "days_below_baseline_fill": 16,
+          "resilience_loss_area": 0.211328,
+          "time_to_recover": null
+        }
+      ],
+      "summary": {
+        "cost": {
+          "mean": 7294952.20566,
+          "std": 175895.198383,
+          "p05": 7081122.848555,
+          "p95": 7570565.81965
+        },
+        "fill_rate": {
+          "mean": 0.923041,
+          "std": 0.00987,
+          "p05": 0.909065,
+          "p95": 0.934479
+        },
+        "lost_units": {
+          "mean": 154278.93183,
+          "std": 21081.897841,
+          "p05": 130241.872055,
+          "p95": 184065.27954
+        },
+        "products_stocked_out": {
+          "mean": 20.4,
+          "std": 2.1187,
+          "p05": 17.45,
+          "p95": 23.0
+        },
+        "days_below_baseline_fill": {
+          "mean": 12.7,
+          "std": 3.093003,
+          "p05": 7.45,
+          "p95": 16.0
+        },
+        "resilience_loss_area": {
+          "mean": 0.202384,
+          "std": 0.033902,
+          "p05": 0.1499,
+          "p95": 0.244081
+        },
+        "time_to_recover": {
+          "mean": 22.625,
+          "std": 3.377975,
+          "p05": 18.05,
+          "p95": 26.0,
+          "runs_not_recovered": 2
+        }
+      }
+    }
+  }
+}

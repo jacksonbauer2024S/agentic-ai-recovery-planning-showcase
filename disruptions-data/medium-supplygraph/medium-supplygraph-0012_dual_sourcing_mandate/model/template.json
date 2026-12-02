@@ -1,0 +1,11 @@
+{
+  "disruption_name": "dual sourcing mandate",
+  "description": "From day 8 on, no plant may supply more than half of any product's orders on any day.",
+  "start_period": 7,
+  "end_period": 55,
+  "known_from_period": 7,
+  "details": {
+    "max_share_per_plant": 0.5,
+    "applies_to": "every product, every period from 7"
+  }
+}

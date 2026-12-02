@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0006_sl1130_dock_congestion",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft is a faithful, authorized implementation of T1. Both files add exactly +2 periods of lead time (delay_periods: 2) on every lane into SL1130 (all 25 plants, C1-C50) for order periods 21-41, matching start_period/end_period; the engine edit keys on the order period k and the world edit on t, identical on both sides, consistent with known_from_period = 21 = start_period. The direction is a hardening (delay), not a relaxation; no capacities, prices, routes or limits were touched; the diff (D1-D22) and changed_functions (C51, C52) show only the two lead_time bodies changed, so solve_window, imports and simulation mechanics are untouched; the deterministic check is ok with no errors and no warnings.",
+  "seconds": 254.9,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0006_sl1130_dock_congestion/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 25,
+      "agent": 25,
+      "matching": 25,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 25,
+      "agent": 25,
+      "matching": 25,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0012_dual_sourcing_mandate",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft implements the confirmed dual-sourcing mandate exactly as the guide prescribes for a policy/rule disruption: a single extra_constraints addition in optimization_engine.py capping each plant's share of every product's orders at 50% for periods 7-55, with world.py correctly left unchanged. No relaxation, no mechanics change, and the sole check warning W1 is the expected consequence of a planner-side policy.",
+  "seconds": 512.6,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "DeepSeek-V4.1-Flash",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0012_dual_sourcing_mandate/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 0,
+      "agent": 0,
+      "matching": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 0,
+      "agent": 0,
+      "matching": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

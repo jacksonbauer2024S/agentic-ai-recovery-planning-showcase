@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0009_plant_network_21xx_energy_surcharge",
+  "status": "approved",
+  "message": "Skeptic approved the draft. Faithful implementation of T1. unit_price is raised by exactly 25% for every offer of every supplier whose dataset region is 'plant network 21xx' (PL2103, PL2111, PL2112, PL2114-PL2122), in periods 14-41, which is precisely the template window (start_period 14, end_period 41, matching 'day 15 to day 42' under 1-indexed days). The edit is applied identically to the planner's belief (optimization_engine.py, argument k) and the truth (world.py, argument t), consistent with known_from_period = start_period, so belief and truth rightly agree. Spot-checked arithmetic (C1, C10, C44, C90, C120, C133, C159, C175, C350) is exactly base x 1.25. No other parameter, ID, or period is touched; nothing is relaxed (a price increase tightens the model, it does not ease it); solve_window, imports, confirm_orders, extra_processes and all other mechanics are byte-identical to the base; both edits carry the required DISRUPTION EDIT comment. The check is ok with no errors and no warnings, and the test run (R1) is consistent with a pure price shock: identical fill rate to nominal, higher cost in the disrupted world, and a small recovery gain.",
+  "seconds": 201.5,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0009_plant_network_21xx_energy_surcharge/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 175,
+      "agent": 175,
+      "matching": 175,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 175,
+      "agent": 175,
+      "matching": 175,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

@@ -1,0 +1,17 @@
+{
+  "disruption_name": "plant network 21xx energy surcharge",
+  "description": "An energy surcharge raises the price of everything bought from the 21xx plant network by 25%, for orders placed from day 15 to day 42.",
+  "start_period": 14,
+  "end_period": 41,
+  "known_from_period": 14,
+  "details": {
+    "disruption_type": null,
+    "supplier_id": null,
+    "product_id": null,
+    "warehouse_id": null,
+    "impact_pct": 25.0,
+    "location": null,
+    "region": "plant network 21xx",
+    "applies_to": "unit price of every offer"
+  }
+}

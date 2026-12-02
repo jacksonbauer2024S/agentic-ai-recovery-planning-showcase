@@ -1,0 +1,13 @@
+{
+  "disruption_name": "heatwave s group demand surge",
+  "description": "A heatwave raises demand for every S-group product by 50% at every storage location from day 10 to day 23.",
+  "start_period": 9,
+  "end_period": 22,
+  "known_from_period": 9,
+  "details": {
+    "product_group": "S",
+    "products": 14,
+    "impact_pct": 50,
+    "sd_rule": "sd scaled by the same factor (coefficient of variation kept)"
+  }
+}

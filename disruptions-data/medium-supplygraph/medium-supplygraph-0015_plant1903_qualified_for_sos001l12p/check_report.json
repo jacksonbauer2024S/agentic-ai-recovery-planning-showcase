@@ -1,0 +1,80 @@
+{
+  "ok": true,
+  "dataset": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/datasets/medium-supplygraph",
+  "scenario": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/disruptions-data/medium-supplygraph/medium-supplygraph-0015_plant1903_qualified_for_sos001l12p/model",
+  "errors": [],
+  "warnings": [
+    "14 world parameter changes fall outside the disruption window 14-55, e.g. offer_capacity[PL1903,SOS001L12P] periods 0-13: absent -> 0",
+    "14 planner parameter changes fall outside the disruption window 14-55, e.g. offer_capacity[PL1903,SOS001L12P] periods 0-13: absent -> 0"
+  ],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PL1903,SOS001L12P] periods 0-13: absent -> 0",
+      "offer_capacity[PL1903,SOS001L12P] periods 14-55: absent -> 600",
+      "route_available[PL1903,SOS001L12P,SL1130] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL1230] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL1430] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL1530] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL1630] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL1730] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL1830] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL1930] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL2030] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL2130] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL2230] periods 0-55: absent -> True",
+      "route_available[PL1903,SOS001L12P,SL330] periods 0-55: absent -> True",
+      "supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87",
+      "unit_price[PL1903,SOS001L12P] periods 0-55: absent -> 3.1"
+    ],
+    "world_parameters": [
+      "offer_capacity[PL1903,SOS001L12P] periods 0-13: absent -> 0",
+      "offer_capacity[PL1903,SOS001L12P] periods 14-55: absent -> 600",
+      "route_open[PL1903,SOS001L12P,SL1130] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL1230] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL1430] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL1530] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL1630] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL1730] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL1830] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL1930] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL2030] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL2130] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL2230] periods 0-55: absent -> True",
+      "route_open[PL1903,SOS001L12P,SL330] periods 0-55: absent -> True",
+      "supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87",
+      "unit_price[PL1903,SOS001L12P] periods 0-55: absent -> 3.1"
+    ],
+    "belief_vs_truth": []
+  },
+  "test_run": {
+    "seconds": 229.9,
+    "nominal": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "do_nothing": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "recovery": {
+      "fill_rate": 0.8953,
+      "lost_units": 219347.21,
+      "overall_cost": 7987471.3,
+      "refused_units": 0.0
+    }
+  }
+}

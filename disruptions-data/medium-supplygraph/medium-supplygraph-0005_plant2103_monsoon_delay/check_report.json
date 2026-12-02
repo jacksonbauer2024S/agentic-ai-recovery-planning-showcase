@@ -1,0 +1,69 @@
+{
+  "ok": true,
+  "dataset": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/datasets/medium-supplygraph",
+  "scenario": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/disruptions-data/medium-supplygraph/medium-supplygraph-0005_plant2103_monsoon_delay/model",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed lead_time"
+      ],
+      "world.py": [
+        "changed lead_time"
+      ]
+    },
+    "planner_parameters": [
+      "lead_time[PL2103,SL1130] periods 7-27: 3 -> 6",
+      "lead_time[PL2103,SL1230] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL130] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1430] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1530] periods 7-27: 3 -> 6",
+      "lead_time[PL2103,SL1630] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1730] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1830] periods 7-27: 2 -> 5",
+      "lead_time[PL2103,SL1930] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL2030] periods 7-27: 2 -> 5",
+      "lead_time[PL2103,SL2130] periods 7-27: 2 -> 5",
+      "lead_time[PL2103,SL2230] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL330] periods 7-27: 1 -> 4"
+    ],
+    "world_parameters": [
+      "lead_time[PL2103,SL1130] periods 7-27: 3 -> 6",
+      "lead_time[PL2103,SL1230] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL130] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1430] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1530] periods 7-27: 3 -> 6",
+      "lead_time[PL2103,SL1630] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1730] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL1830] periods 7-27: 2 -> 5",
+      "lead_time[PL2103,SL1930] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL2030] periods 7-27: 2 -> 5",
+      "lead_time[PL2103,SL2130] periods 7-27: 2 -> 5",
+      "lead_time[PL2103,SL2230] periods 7-27: 4 -> 7",
+      "lead_time[PL2103,SL330] periods 7-27: 1 -> 4"
+    ],
+    "belief_vs_truth": []
+  },
+  "test_run": {
+    "seconds": 153.2,
+    "nominal": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "do_nothing": {
+      "fill_rate": 0.8855,
+      "lost_units": 239925.99,
+      "overall_cost": 8086574.71,
+      "refused_units": 0.0
+    },
+    "recovery": {
+      "fill_rate": 0.8855,
+      "lost_units": 239930.07,
+      "overall_cost": 8088481.23,
+      "refused_units": 0.0
+    }
+  }
+}

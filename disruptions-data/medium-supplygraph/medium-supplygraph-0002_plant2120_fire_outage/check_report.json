@@ -1,0 +1,77 @@
+{
+  "ok": true,
+  "dataset": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/datasets/medium-supplygraph",
+  "scenario": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/disruptions-data/medium-supplygraph/medium-supplygraph-0002_plant2120_fire_outage/model",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity",
+        "changed supplier_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PL2120,POP001L12P] periods 29-33: 105.041 -> 0",
+      "offer_capacity[PL2120,POP002L09P] periods 29-33: 14.8507 -> 0",
+      "offer_capacity[PL2120,POP005L04P] periods 29-33: 8.7992 -> 0",
+      "offer_capacity[PL2120,POP500M24P] periods 29-33: 24.6659 -> 0",
+      "offer_capacity[PL2120,POV001L24P] periods 29-33: 133.69 -> 0",
+      "offer_capacity[PL2120,POV002L09P] periods 29-33: 47.167 -> 0",
+      "offer_capacity[PL2120,POV005L04P] periods 29-33: 30.0715 -> 0",
+      "offer_capacity[PL2120,POV500M24P] periods 29-33: 80.8939 -> 0",
+      "offer_capacity[PL2120,SOS001L12P] periods 29-33: 623.408 -> 0",
+      "offer_capacity[PL2120,SOS002L09P] periods 29-33: 396.553 -> 0",
+      "offer_capacity[PL2120,SOS003L04P] periods 29-33: 83.6621 -> 0",
+      "offer_capacity[PL2120,SOS005L04P] periods 29-33: 559.119 -> 0",
+      "offer_capacity[PL2120,SOS008L02P] periods 29-33: 38.2403 -> 0",
+      "offer_capacity[PL2120,SOS250M48P] periods 29-33: 32.607 -> 0",
+      "offer_capacity[PL2120,SOS500M24P] periods 29-33: 234.099 -> 0",
+      "supplier_capacity[PL2120] periods 29-33: 2412.87 -> 0"
+    ],
+    "world_parameters": [
+      "offer_capacity[PL2120,POP001L12P] periods 29-33: 105.041 -> 0",
+      "offer_capacity[PL2120,POP002L09P] periods 29-33: 14.8507 -> 0",
+      "offer_capacity[PL2120,POP005L04P] periods 29-33: 8.7992 -> 0",
+      "offer_capacity[PL2120,POP500M24P] periods 29-33: 24.6659 -> 0",
+      "offer_capacity[PL2120,POV001L24P] periods 29-33: 133.69 -> 0",
+      "offer_capacity[PL2120,POV002L09P] periods 29-33: 47.167 -> 0",
+      "offer_capacity[PL2120,POV005L04P] periods 29-33: 30.0715 -> 0",
+      "offer_capacity[PL2120,POV500M24P] periods 29-33: 80.8939 -> 0",
+      "offer_capacity[PL2120,SOS001L12P] periods 29-33: 623.408 -> 0",
+      "offer_capacity[PL2120,SOS002L09P] periods 29-33: 396.553 -> 0",
+      "offer_capacity[PL2120,SOS003L04P] periods 29-33: 83.6621 -> 0",
+      "offer_capacity[PL2120,SOS005L04P] periods 29-33: 559.119 -> 0",
+      "offer_capacity[PL2120,SOS008L02P] periods 29-33: 38.2403 -> 0",
+      "offer_capacity[PL2120,SOS250M48P] periods 29-33: 32.607 -> 0",
+      "offer_capacity[PL2120,SOS500M24P] periods 29-33: 234.099 -> 0",
+      "supplier_capacity[PL2120] periods 29-33: 2412.87 -> 0"
+    ],
+    "belief_vs_truth": []
+  },
+  "test_run": {
+    "seconds": 168.8,
+    "nominal": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "do_nothing": {
+      "fill_rate": 0.8821,
+      "lost_units": 247014.17,
+      "overall_cost": 8107415.18,
+      "refused_units": 11830.0
+    },
+    "recovery": {
+      "fill_rate": 0.8821,
+      "lost_units": 246980.48,
+      "overall_cost": 8106195.51,
+      "refused_units": 0.0
+    }
+  }
+}

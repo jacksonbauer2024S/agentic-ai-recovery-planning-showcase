@@ -1,0 +1,79 @@
+{
+  "entry": "medium-supplygraph-0015_plant1903_qualified_for_sos001l12p",
+  "status": "check_failed",
+  "message": "No draft passed the checks in 4 attempts; open problems: RELAXATION (planner_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87; RELAXATION (world_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87",
+  "seconds": 1422.5,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "DeepSeek-V4.1-Flash",
+      "modeler_attempts": 2,
+      "skeptic_status": "rejected",
+      "skeptic_model": "gpt-oss-120b",
+      "blocking_objections": [
+        "Template T1 specifies that Plant 1903 gains an additional 600 units/day *starting* at period 14, on top of its existing output. The edited code forces offer_capacity to 0 for all periods k < 14 (C1, C16, D10\u2011D13), effectively removing any pre\u2011existing capacity, which the template never authorizes."
+      ],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "check_failed",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": false,
+      "problems": [
+        "RELAXATION (planner_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87",
+        "RELAXATION (world_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87"
+      ]
+    },
+    {
+      "number": 2,
+      "ok": false,
+      "problems": [
+        "RELAXATION (planner_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87",
+        "RELAXATION (world_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87"
+      ]
+    },
+    {
+      "number": 3,
+      "ok": false,
+      "problems": [
+        "RELAXATION (planner_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87",
+        "RELAXATION (world_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87"
+      ]
+    },
+    {
+      "number": 4,
+      "ok": false,
+      "problems": [
+        "RELAXATION (planner_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87",
+        "RELAXATION (world_parameters): supplier_capacity[PL1903] periods 14-55: 516.871 -> 1116.87"
+      ]
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0015_plant1903_qualified_for_sos001l12p/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 16,
+      "agent": 16,
+      "matching": 16,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 16,
+      "agent": 16,
+      "matching": 16,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

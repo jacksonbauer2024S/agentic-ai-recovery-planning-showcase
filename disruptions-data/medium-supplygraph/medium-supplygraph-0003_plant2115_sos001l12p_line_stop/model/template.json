@@ -1,0 +1,12 @@
+{
+  "disruption_name": "plant2115 sos001l12p line stop",
+  "description": "The filling line for SOS001L12P at Plant 2115 is down from day 20 to day 33 because of a broken mould; the plant's other products are not affected.",
+  "start_period": 19,
+  "end_period": 32,
+  "known_from_period": 19,
+  "details": {
+    "supplier_id": "PL2115",
+    "product_id": "SOS001L12P",
+    "impact_pct": 100
+  }
+}

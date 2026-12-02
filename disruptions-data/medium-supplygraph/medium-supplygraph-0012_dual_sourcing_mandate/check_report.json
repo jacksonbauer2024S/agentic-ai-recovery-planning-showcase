@@ -1,0 +1,41 @@
+{
+  "ok": true,
+  "dataset": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/datasets/medium-supplygraph",
+  "scenario": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/disruptions-data/medium-supplygraph/medium-supplygraph-0012_dual_sourcing_mandate/model",
+  "errors": [],
+  "warnings": [
+    "world.py is unchanged: the disruption does not happen in the simulation (only the planner's belief changes)"
+  ],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed extra_constraints"
+      ],
+      "world.py": []
+    },
+    "planner_parameters": [],
+    "world_parameters": [],
+    "belief_vs_truth": []
+  },
+  "test_run": {
+    "seconds": 182.6,
+    "nominal": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "do_nothing": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "recovery": {
+      "fill_rate": 0.8801,
+      "lost_units": 251237.33,
+      "overall_cost": 8113809.12,
+      "refused_units": 0.0
+    }
+  }
+}

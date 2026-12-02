@@ -1,0 +1,12 @@
+{
+  "disruption_name": "daily purchasing budget",
+  "description": "Because of a cash shortage, purchasing (price plus transport) is capped at 85,000 a day for orders placed from day 22 to day 42.",
+  "start_period": 21,
+  "end_period": 41,
+  "known_from_period": 21,
+  "details": {
+    "budget_per_period": 85000,
+    "counts": "unit price + transport cost of every unit ordered",
+    "reference": "nominal purchasing averages about 106,000 a day"
+  }
+}

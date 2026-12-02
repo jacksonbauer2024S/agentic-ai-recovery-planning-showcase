@@ -1,0 +1,54 @@
+{
+  "entry": "medium-supplygraph-0011_plant2103_audit_sourcing_cap",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft is a faithful, authorized implementation of T1. The only edit is supplier_capacity for PL2103, capped at 1000 units per period for periods 14-41 (day 15 to day 42, 0-indexed), applied identically in optimization_engine.py (planner belief, k) and world.py (truth, t), which matches known_from_period = start_period = 14. The min(cap, 1000.0) guard can only lower the base value (2439.11 -> 1000 per C1/C2), so nothing is relaxed. No other supplier, product, warehouse, period, or function is touched; solve_window, extra_constraints, confirm_orders, extra_processes and all imports are byte-identical to base. The check is ok with no errors, no warnings, and no guard findings, and the test run completed in all three scenarios with the expected signature (refused units only in do-nothing, none in recovery).",
+  "seconds": 171.5,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0011_plant2103_audit_sourcing_cap/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 0,
+      "agent": 1,
+      "matching": 0,
+      "precision": 0.0,
+      "recall": 1.0,
+      "exact": false,
+      "missing_examples": [],
+      "extra_examples": [
+        "supplier_capacity[PL2103] periods 14-41: 2439.11 -> 1000"
+      ]
+    },
+    "world": {
+      "expected": 0,
+      "agent": 1,
+      "matching": 0,
+      "precision": 0.0,
+      "recall": 1.0,
+      "exact": false,
+      "missing_examples": [],
+      "extra_examples": [
+        "supplier_capacity[PL2103] periods 14-41: 2439.11 -> 1000"
+      ]
+    }
+  }
+}

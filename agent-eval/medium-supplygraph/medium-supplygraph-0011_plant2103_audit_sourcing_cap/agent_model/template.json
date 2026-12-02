@@ -1,0 +1,16 @@
+{
+  "disruption_name": "plant2103 audit sourcing cap",
+  "description": "After a quality audit, management caps orders from Plant 2103 at 1,000 units a day from day 15 to day 42.",
+  "start_period": 14,
+  "end_period": 41,
+  "known_from_period": 14,
+  "details": {
+    "disruption_type": null,
+    "supplier_id": "PL2103",
+    "product_id": null,
+    "warehouse_id": null,
+    "impact_pct": null,
+    "location": null,
+    "max_units_per_period": 1000
+  }
+}

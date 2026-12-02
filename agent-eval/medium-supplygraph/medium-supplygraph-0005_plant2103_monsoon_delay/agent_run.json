@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0005_plant2103_monsoon_delay",
+  "status": "approved",
+  "message": "Skeptic approved the draft. Faithful implementation of T1: lead_time increased by 3 periods on all PL2103 lanes for periods 7-27, applied identically in the planner engine (k) and the world (t). Supplier ID, window, disruption type, direction and size all match the confirmed template; known_from_period equals start_period so belief and truth correctly coincide. The diff touches only the lead_time function in each file, solve_window and all other mechanics are untouched, nothing was relaxed (lead times only increased), and the deterministic check passes with no warnings.",
+  "seconds": 370.0,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0005_plant2103_monsoon_delay/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 13,
+      "agent": 13,
+      "matching": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 13,
+      "agent": 13,
+      "matching": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

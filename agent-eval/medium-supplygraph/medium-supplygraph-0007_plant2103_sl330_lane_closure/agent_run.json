@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0007_plant2103_sl330_lane_closure",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft is a faithful, authorized implementation of T1. The confirmed lane closure PL2103 -> SL330 is expressed exactly as the guide's lane-closure mapping prescribes: route_available (planner belief, F:SCENARIO_ENGINE, D4-D11) and route_open (truth, F:SCENARIO_WORLD, D15-D20) both return False for s=PL2103, w=SL330, periods 4-18, for all products (template product_id is null, and C1-C32 show all 16 products on that lane affected). The window 4-18 matches start_period/end_period and is consistent with 'day 5 to day 19' (period 0 = day 1). known_from_period equals start_period and both sides carry the identical edit, so there is no belief/truth gap. No changes fall outside the confirmed IDs/window, nothing is relaxed (the edit only removes order variables and refuses orders, i.e. tightens), solve_window, confirm_orders, extra_processes and all other mechanics are untouched (C33-C34 list only the two route functions), and the check reports no warnings or errors. The R1 test run behaves as a lane closure should: do-nothing loses fill rate and shows 36,586.71 refused units (nominal planner ordering on a closed lane), recovery reroutes and recovers most of the gap.",
+  "seconds": 180.2,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0007_plant2103_sl330_lane_closure/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 16,
+      "agent": 16,
+      "matching": 16,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 16,
+      "agent": 16,
+      "matching": 16,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

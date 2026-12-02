@@ -1,0 +1,21 @@
+{
+  "disruption_name": "emergency supplier pl9001",
+  "description": "We signed an emergency contract with a new manufacturer, PL9001, that can supply up to 1,500 units a day of SOS001L12P from day 10 until the end of the horizon, at 3.50 a unit, with 3-day deliveries to every storage location at 0.10 a unit.",
+  "start_period": 9,
+  "end_period": 55,
+  "known_from_period": 9,
+  "details": {
+    "disruption_type": null,
+    "supplier_id": null,
+    "product_id": "SOS001L12P",
+    "warehouse_id": null,
+    "impact_pct": null,
+    "location": null,
+    "new_supplier": "PL9001",
+    "capacity_per_period": 1500,
+    "unit_price": 3.5,
+    "lead_time_periods": 3,
+    "transport_cost_per_unit": 0.1,
+    "lanes": "to all 13 storage locations"
+  }
+}

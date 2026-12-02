@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0001_plant2111_capacity_loss",
+  "status": "approved",
+  "message": "Skeptic approved the draft. Faithful, authorized implementation of T1. The 50% output cut at PL2111 is applied to offer_capacity and supplier_capacity for periods 7-27, identically in the planner's engine (k) and the world (t), covering all products of PL2111 as the template requires ('applies_to: all products'). No other supplier, product, or period is touched; capacities are only lowered (no relaxation); solve_window, imports, confirm_orders and extra_processes are untouched; planner belief and truth agree, consistent with known_from_period = 7 = start_period; the diff (D1-D39) matches the change list (C1-C30) exactly, with every value halved as specified; the check passes with no warnings.",
+  "seconds": 178.8,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0001_plant2111_capacity_loss/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 13,
+      "agent": 13,
+      "matching": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 13,
+      "agent": 13,
+      "matching": 13,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

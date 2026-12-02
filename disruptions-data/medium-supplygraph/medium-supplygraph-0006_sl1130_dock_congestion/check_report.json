@@ -1,0 +1,93 @@
+{
+  "ok": true,
+  "dataset": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/datasets/medium-supplygraph",
+  "scenario": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/disruptions-data/medium-supplygraph/medium-supplygraph-0006_sl1130_dock_congestion/model",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed lead_time"
+      ],
+      "world.py": [
+        "changed lead_time"
+      ]
+    },
+    "planner_parameters": [
+      "lead_time[PL1901,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL1903,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL1911,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL1912,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1914,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1915,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL1916,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1917,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL1918,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1919,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL1920,SL1130] periods 21-41: 1 -> 3",
+      "lead_time[PL1921,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1922,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2103,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL2111,SL1130] periods 21-41: 1 -> 3",
+      "lead_time[PL2112,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL2114,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL2115,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL2116,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2117,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL2118,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL2119,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2120,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2121,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL2122,SL1130] periods 21-41: 3 -> 5"
+    ],
+    "world_parameters": [
+      "lead_time[PL1901,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL1903,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL1911,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL1912,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1914,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1915,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL1916,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1917,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL1918,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1919,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL1920,SL1130] periods 21-41: 1 -> 3",
+      "lead_time[PL1921,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL1922,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2103,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL2111,SL1130] periods 21-41: 1 -> 3",
+      "lead_time[PL2112,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL2114,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL2115,SL1130] periods 21-41: 3 -> 5",
+      "lead_time[PL2116,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2117,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL2118,SL1130] periods 21-41: 4 -> 6",
+      "lead_time[PL2119,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2120,SL1130] periods 21-41: 5 -> 7",
+      "lead_time[PL2121,SL1130] periods 21-41: 2 -> 4",
+      "lead_time[PL2122,SL1130] periods 21-41: 3 -> 5"
+    ],
+    "belief_vs_truth": []
+  },
+  "test_run": {
+    "seconds": 222.1,
+    "nominal": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "do_nothing": {
+      "fill_rate": 0.8853,
+      "lost_units": 240190.3,
+      "overall_cost": 8088518.1,
+      "refused_units": 0.0
+    },
+    "recovery": {
+      "fill_rate": 0.8853,
+      "lost_units": 240173.81,
+      "overall_cost": 8089042.67,
+      "refused_units": 0.0
+    }
+  }
+}

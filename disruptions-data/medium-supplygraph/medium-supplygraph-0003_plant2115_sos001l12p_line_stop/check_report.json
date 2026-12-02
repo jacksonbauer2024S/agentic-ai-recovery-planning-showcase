@@ -1,0 +1,45 @@
+{
+  "ok": true,
+  "dataset": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/datasets/medium-supplygraph",
+  "scenario": "/home/ibrahimoguz/ads_5984/final_project/digital_twin/disruptions-data/medium-supplygraph/medium-supplygraph-0003_plant2115_sos001l12p_line_stop/model",
+  "errors": [],
+  "warnings": [],
+  "changes": {
+    "changed_functions": {
+      "optimization_engine.py": [
+        "changed offer_capacity"
+      ],
+      "world.py": [
+        "changed offer_capacity"
+      ]
+    },
+    "planner_parameters": [
+      "offer_capacity[PL2115,SOS001L12P] periods 19-32: 623.408 -> 0"
+    ],
+    "world_parameters": [
+      "offer_capacity[PL2115,SOS001L12P] periods 19-32: 623.408 -> 0"
+    ],
+    "belief_vs_truth": []
+  },
+  "test_run": {
+    "seconds": 163.8,
+    "nominal": {
+      "fill_rate": 0.886,
+      "lost_units": 238773.64,
+      "overall_cost": 8075363.47,
+      "refused_units": 0.0
+    },
+    "do_nothing": {
+      "fill_rate": 0.8818,
+      "lost_units": 247501.36,
+      "overall_cost": 8123663.78,
+      "refused_units": 8727.72
+    },
+    "recovery": {
+      "fill_rate": 0.8818,
+      "lost_units": 247522.31,
+      "overall_cost": 8124559.44,
+      "refused_units": 0.0
+    }
+  }
+}

@@ -1,0 +1,94 @@
+{
+  "entry": "medium-supplygraph-0014_emergency_supplier_pl9001",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft faithfully implements the confirmed template: a new emergency supplier PL9001 for SOS001L12P with capacity 1500/period, price 3.5, lead time 3, transport 0.1, to all 13 warehouses, active from period 9 to 55. Both engine (planner belief) and world (truth) are edited identically, no existing supplier/product/warehouse is modified, no limit is relaxed, and no mechanics are changed. The out-of-window changes flagged by W1/W2 are the static attributes of the new supplier row and are harmless because capacity is 0 and routes are closed before period 9.",
+  "seconds": 385.5,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "DeepSeek-V4.1-Flash",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "vt-arc-llm",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0014_emergency_supplier_pl9001/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 43,
+      "agent": 55,
+      "matching": 31,
+      "precision": 0.5636,
+      "recall": 0.7209,
+      "exact": false,
+      "missing_examples": [
+        "route_available[PL9001,SOS001L12P,SL1130] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1230] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1430] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1530] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1630] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1730] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1830] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1930] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL2030] periods 0-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL2130] periods 0-55: absent -> True"
+      ],
+      "extra_examples": [
+        "route_available[PL9001,SOS001L12P,SL1130] periods 0-8: absent -> False",
+        "route_available[PL9001,SOS001L12P,SL1130] periods 9-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1230] periods 0-8: absent -> False",
+        "route_available[PL9001,SOS001L12P,SL1230] periods 9-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1430] periods 0-8: absent -> False",
+        "route_available[PL9001,SOS001L12P,SL1430] periods 9-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1530] periods 0-8: absent -> False",
+        "route_available[PL9001,SOS001L12P,SL1530] periods 9-55: absent -> True",
+        "route_available[PL9001,SOS001L12P,SL1630] periods 0-8: absent -> False",
+        "route_available[PL9001,SOS001L12P,SL1630] periods 9-55: absent -> True"
+      ]
+    },
+    "world": {
+      "expected": 43,
+      "agent": 55,
+      "matching": 31,
+      "precision": 0.5636,
+      "recall": 0.7209,
+      "exact": false,
+      "missing_examples": [
+        "route_open[PL9001,SOS001L12P,SL1130] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1230] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1430] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1530] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1630] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1730] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1830] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1930] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL2030] periods 0-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL2130] periods 0-55: absent -> True"
+      ],
+      "extra_examples": [
+        "route_open[PL9001,SOS001L12P,SL1130] periods 0-8: absent -> False",
+        "route_open[PL9001,SOS001L12P,SL1130] periods 9-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1230] periods 0-8: absent -> False",
+        "route_open[PL9001,SOS001L12P,SL1230] periods 9-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1430] periods 0-8: absent -> False",
+        "route_open[PL9001,SOS001L12P,SL1430] periods 9-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1530] periods 0-8: absent -> False",
+        "route_open[PL9001,SOS001L12P,SL1530] periods 9-55: absent -> True",
+        "route_open[PL9001,SOS001L12P,SL1630] periods 0-8: absent -> False",
+        "route_open[PL9001,SOS001L12P,SL1630] periods 9-55: absent -> True"
+      ]
+    }
+  }
+}

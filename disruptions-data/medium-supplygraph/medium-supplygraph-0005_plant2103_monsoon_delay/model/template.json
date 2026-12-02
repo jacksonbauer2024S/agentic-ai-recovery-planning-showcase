@@ -1,0 +1,12 @@
+{
+  "disruption_name": "plant2103 monsoon delay",
+  "description": "Monsoon flooding on the roads around Plant 2103 adds 3 days to every delivery from the plant, for orders placed from day 8 to day 28.",
+  "start_period": 7,
+  "end_period": 27,
+  "known_from_period": 7,
+  "details": {
+    "supplier_id": "PL2103",
+    "delay_periods": 3,
+    "lanes": "all lanes of PL2103"
+  }
+}

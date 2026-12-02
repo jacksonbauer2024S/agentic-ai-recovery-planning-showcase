@@ -1,0 +1,16 @@
+{
+  "disruption_name": "plant2120 fire outage",
+  "description": "A fire shuts Plant 2120 completely from day 30 to day 34.",
+  "start_period": 29,
+  "end_period": 33,
+  "known_from_period": 29,
+  "details": {
+    "disruption_type": null,
+    "supplier_id": "PL2120",
+    "product_id": null,
+    "warehouse_id": null,
+    "impact_pct": 100.0,
+    "location": null,
+    "applies_to": "all products of PL2120"
+  }
+}

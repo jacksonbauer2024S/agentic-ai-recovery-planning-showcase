@@ -1,0 +1,12 @@
+{
+  "disruption_name": "plant2103 sl330 lane closure",
+  "description": "Flood damage closes the bridge on the route from Plant 2103 to storage location SL330 from day 5 to day 19.",
+  "start_period": 4,
+  "end_period": 18,
+  "known_from_period": 4,
+  "details": {
+    "supplier_id": "PL2103",
+    "warehouse_id": "SL330",
+    "lane": "PL2103 -> SL330"
+  }
+}

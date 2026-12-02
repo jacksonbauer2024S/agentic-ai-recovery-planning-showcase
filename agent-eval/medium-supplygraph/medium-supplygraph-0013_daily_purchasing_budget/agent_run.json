@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0013_daily_purchasing_budget",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The edits implement the daily purchasing budget disruption exactly as specified in the confirmed template, with matching planner and world logic and no unauthorized relaxations or mechanics changes.",
+  "seconds": 434.5,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "gpt-oss-120b",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0013_daily_purchasing_budget/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 0,
+      "agent": 0,
+      "matching": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 0,
+      "agent": 0,
+      "matching": 0,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

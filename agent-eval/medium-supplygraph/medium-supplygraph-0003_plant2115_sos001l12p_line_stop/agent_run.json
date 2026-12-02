@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0003_plant2115_sos001l12p_line_stop",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft is a faithful, authorized implementation of T1. Both files apply exactly the confirmed change: offer_capacity for supplier PL2115, product SOS001L12P is set to 0 (100% line stop) in periods 19-32, matching start_period/end_period and impact_pct; other products and other suppliers are untouched, consistent with 'the plant's other products are not affected'. The edit is on the correct sides (engine with k = planner belief, world with t = truth), identical in both, which is correct since known_from_period = start_period = 19 and the template implies no belief/truth gap. Only the offer_capacity bodies changed (C3, C4; D1-D22); solve_window, imports, confirm_orders, extra_constraints and extra_processes are untouched, and nothing is relaxed \u2014 the only change is a tightening to zero. The check passes with no errors and no warnings, and the change list matches the diff and the scenario files.",
+  "seconds": 198.3,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "GLM-5.3",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0003_plant2115_sos001l12p_line_stop/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 1,
+      "agent": 1,
+      "matching": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 1,
+      "agent": 1,
+      "matching": 1,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

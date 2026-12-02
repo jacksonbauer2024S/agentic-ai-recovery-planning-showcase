@@ -1,0 +1,74 @@
+{
+  "entry": "medium-supplygraph-0010_heatwave_s_group_demand_surge",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft faithfully implements the confirmed heatwave template: a +50% demand surge for every S-group product at every warehouse in periods 9-22, applied identically in the planner's demand_forecast (engine) and the world's demand_mean/demand_sd, with sd scaled by the same factor. No relaxations, no mechanics changes, and the check is clean with no warnings.",
+  "seconds": 310.3,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "DeepSeek-V4.1-Flash",
+      "blocking_objections": [],
+      "advisory_objections": [
+        "Template details state products: 14, but the check lists only 10 distinct S-group products with changes (SE200G24P, SE500G24P, SOP001L12P, SOS001L12P, SOS002L09P, SOS003L04P, SOS005L04P, SOS008L02P, SOS250M48P, SOS500M24P). The edit condition is group-based (net.products[p].get('group') == 'S'), so it correctly covers every S-group product that has demand; the remaining 4 S-group products likely have no demand pairs at these warehouses. This is consistent with the description 'every S-group product' and is not a blocking mismatch."
+      ]
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0010_heatwave_s_group_demand_surge/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 102,
+      "agent": 102,
+      "matching": 92,
+      "precision": 0.902,
+      "recall": 0.902,
+      "exact": false,
+      "missing_examples": [
+        "demand_forecast[SL1130,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL1230,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL1430,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL1530,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL1730,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL1930,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL2030,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL2130,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL2230,SOS008L02P] periods 9-22: 63.1879 -> 94.7819",
+        "demand_forecast[SL330,SOS008L02P] periods 9-22: 63.1879 -> 94.7819"
+      ],
+      "extra_examples": [
+        "demand_forecast[SL1130,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL1230,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL1430,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL1530,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL1730,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL1930,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL2030,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL2130,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL2230,SOS008L02P] periods 9-22: 63.1879 -> 94.7818",
+        "demand_forecast[SL330,SOS008L02P] periods 9-22: 63.1879 -> 94.7818"
+      ]
+    },
+    "world": {
+      "expected": 204,
+      "agent": 204,
+      "matching": 204,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}

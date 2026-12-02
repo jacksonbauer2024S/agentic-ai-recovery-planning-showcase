@@ -1,0 +1,336 @@
+# Disruption taxonomy for the RP Agent disruption dataset.
+# Machine-readable spec for an AI agent. Companion to AGENT_GUIDE.md (how the modeler edits the model).
+# Each dataset entry = a natural-language report + the confirmed template + the expected model changes
+# + its consequences (LP reference results and simulation metrics on fixed random seeds).
+#
+# There are NO fixed operations. The classes below describe WHAT changes in the model, not HOW to apply it.
+# For every report the modeler agent writes the edit itself (parameter functions, extra constraints, or a
+# data/ copy). The deterministic check then evaluates every parameter for every ID and period and lists the
+# changes; the skeptic compares those changes with the confirmed template. Ground truth is that list of
+# changes, so any correct edit passes, however it is written.
+
+spec_version: "2.0"
+purpose: >
+  Define which disruption classes the dataset covers, where each one lands in the model, which attributes
+  to vary, how to label outcomes, and what each dataset entry must contain.
+
+sources:
+  - id: snyder2016
+    citation: "Snyder, L. V., Atan, Z., Peng, P., Rong, Y., Schmitt, A. J., and Sinsoysal, B. (2016). OR/MS models for supply chain disruptions: A review. IIE Transactions, 48(2), 89-109."
+    used_for: "Forms of supply uncertainty (disruptions, capacity, lead time, input cost); disruption semantics; Schmitt and Singh (2012) and MacKenzie et al. (2014) as cited there."
+  - id: wagner_bode2008
+    citation: "Wagner, S. M., and Bode, C. (2008). An empirical examination of supply chain performance along several dimensions of risk. Journal of Business Logistics, 29(1), 307-325."
+    used_for: "Demand-side risk as a source class."
+
+instances: [small, medium-brunel, medium-supplygraph]   # folder names under datasets/
+
+# ---------------------------------------------------------------------------
+# Rules that apply to every class
+# ---------------------------------------------------------------------------
+general_rules:
+  periods: "Integer periods 0..horizon_periods-1 from params.json. start_period and end_period are inclusive."
+  window_applies_to: >
+    Supply, transport and cost changes apply to orders PLACED in [start_period, end_period]; orders placed
+    before the window are not affected (they arrive on time). Demand changes apply to the
+    periods themselves.
+  knowledge: >
+    The planner learns of the disruption when it starts and believes the truth: known_from_period equals
+    start_period, and the planner file (optimization_engine.py) and the world file (world.py) get the same
+    edit (k in the engine, t in the world). Class 9 (rules) is the exception: planner file only.
+  ids_must_exist: "Every supplier, product, warehouse and lane ID in an edit must exist in the dataset or in the scenario's data/ copy."
+  how_changes_are_made: >
+    The modeler copies the base files into a scenario folder (python -m twin.cli new) and edits them.
+    Allowed: bodies of the section-1 parameter functions, new helper functions, extra_constraints (engine),
+    a data/ copy with new rows. Not allowed: function names or parameters, solve_window (section 3 of the
+    engine), twin/simulation.py, any file outside the scenario folder.
+  change_only_what_is_confirmed: "Change only the IDs and periods in the confirmed template; return the base value everywhere else."
+  no_relaxation: >
+    Never loosen a limit the report did not loosen (e.g. raise another supplier's capacity to help).
+    If the edit makes the LP infeasible, the check fails and names the conflicting constraints; report it.
+  mark_edits: "Each edit carries a '# DISRUPTION EDIT: ...' comment restating the template line it implements."
+  composition: "An entry may combine several classes (compound). Each component is listed in classes[] and in expected_changes."
+
+template_fields:   # template.json in the scenario folder, written after the user confirms the report
+  disruption_name:   {type: string, required: true}
+  description:       {type: string, required: true, meaning: "The report text, verbatim."}
+  start_period:      {type: integer, required: true, constraint: "0 <= start_period <= end_period <= horizon_periods - 1"}
+  end_period:        {type: integer, required: true}
+  known_from_period: {type: integer, required: false, constraint: "equals start_period (see general_rules.knowledge)"}
+  details:           {type: object, required: false, meaning: "Free form: everything confirmed with the user (IDs, percentages, lanes)."}
+
+# ---------------------------------------------------------------------------
+# Where an edit can land (the model's levers)
+# ---------------------------------------------------------------------------
+model_levers:
+  offer_capacity:     {file: both, args: "s, p, period", role: "per-product supplier limit (constraint right-hand side)", source: "supplier_products.csv capacity_per_period"}
+  supplier_capacity:  {file: both, args: "s, period", role: "shared supplier limit over all products (constraint right-hand side)", source: "suppliers.csv total_capacity_per_period"}
+  warehouse_capacity: {file: engine, args: "w, period", role: "end-of-period storage limit (constraint right-hand side)", source: "warehouses.csv capacity", note: "no class in this dataset edits it (storage class removed)"}
+  lead_time:          {file: both, args: "s, w, period", role: "periods until an order arrives; decides when it enters the balance and whether the order variable exists", source: "lanes.csv lead_time_periods"}
+  route_available:    {file: engine, args: "s, p, w, period", role: "False removes the order variable", source: "none (True in the base)", world_counterpart: route_open}
+  unit_price:         {file: both, args: "s, p, period", role: "objective coefficient", source: "supplier_products.csv unit_price"}
+  transport_cost:     {file: both, args: "s, w, period", role: "objective coefficient", source: "lanes.csv transport_cost_per_unit"}
+  demand_forecast:    {file: engine, args: "w, p, period", role: "demand in the stock balance (mean + safety factor x sd)", source: "demand.csv + params.json planning_safety_factor", world_counterpart: "demand_mean, demand_sd"}
+  extra_constraints:  {file: engine, role: "new named LP constraints over x, I, u"}
+  data_copy:          {file: "scenario data/", role: "new suppliers, offers or lanes; the nominal planner never sees them"}
+  not_editable_per_period: [holding_cost, lost_sale_penalty]   # no period argument; see out_of_model
+
+# ---------------------------------------------------------------------------
+# Disruption classes (numbering kept from the review; gaps are removed classes)
+# status: demonstrated = a scenario in scenarios/ or a test in tests/ already expresses it
+# ---------------------------------------------------------------------------
+disruption_classes:
+
+  - group: supply_capacity
+    levers: [offer_capacity, supplier_capacity]
+    literature_basis: "snyder2016: disruptions (zero capacity while down), partial disruptions, capacity uncertainty"
+    classes:
+      - id: "1.1"
+        name: partial_capacity_loss
+        meaning: "A supplier loses part of its capacity, for one product or across all its products."
+        example_report: "Plant 05 is at half capacity until the 17th."
+        status: demonstrated
+        demonstrated_by: [small/taiwan_capacity_loss, small/vietnam_capacity_loss, medium-brunel/plant03_capacity_loss, medium-supplygraph/plant_2115_capacity_loss]
+      - id: "1.2"
+        name: full_outage
+        meaning: "A supplier makes nothing during the window."
+        example_report: "Plant 04 is shut for three weeks after a fire."
+        status: demonstrated
+        demonstrated_by: [medium-brunel/plant03_outage, medium-brunel/plant02_outage, medium-supplygraph/plant_2119_outage]
+      - id: "1.3"
+        name: product_line_loss
+        meaning: "One product of a supplier is lost or reduced; its other products are unaffected."
+        example_report: "Supplier C cannot make product B for a month."
+        status: demonstrated
+        demonstrated_by: [small/mexico_product_b_outage]
+      - id: "1.4"
+        name: gradual_change
+        meaning: "Capacity changes step by step over the window (escalating strike, plant recovering)."
+        example_report: "PLANT05 drops 20% a week for three weeks, then recovers 25% a week."
+        status: not_yet_demonstrated
+
+  - group: transport_time
+    levers: [lead_time]
+    literature_basis: "snyder2016: lead-time uncertainty"
+    classes:
+      - id: "3.1"
+        name: lane_delay
+        meaning: "Orders on one lane, or on all lanes of one supplier, take longer to arrive."
+        example_report: "Shipments from Taiwan take two extra weeks because of rerouting."
+        status: demonstrated
+        demonstrated_by: [tests/test_twin.py::test_combined_demand_surge_and_shipping_delay]
+      - id: "3.2"
+        name: port_congestion
+        meaning: "Every lane through one port is delayed, which affects several suppliers at once."
+        example_report: "PORT04 is congested; everything shipped from it takes five more days."
+        status: demonstrated
+        demonstrated_by: [medium-brunel/compound_port04_congestion]
+
+  - group: transport_availability
+    levers: [route_available, route_open]
+    literature_basis: "snyder2016 citing MacKenzie et al. (2014): severe disruptions affecting multiple suppliers at once"
+    classes:
+      - id: "4.1"
+        name: lane_closure
+        meaning: "One supplier-to-warehouse lane cannot be used."
+        example_report: "The road from Supplier B to the North warehouse is closed for two weeks."
+        status: demonstrated
+        demonstrated_by: [tests/test_twin.py::test_lane_closure]
+      - id: "4.2"
+        name: port_or_border_closure
+        meaning: "A port, border or region is closed: every lane through it is cut."
+        example_report: "PORT09 is closed by a strike; nothing can be delivered through it."
+        status: not_yet_demonstrated
+        note: "In medium-brunel every customer receives at PORT09, so a PORT09 closure cuts every lane."
+
+  - group: cost
+    levers: [unit_price]
+    literature_basis: "snyder2016: input-cost uncertainty"
+    classes:
+      - id: "5.1"
+        name: price_shock
+        meaning: "The purchase price of a supplier, a product or a region rises (or falls): tariff, currency swing."
+        example_report: "A 25% tariff on Mexican goods from week 6."
+        status: not_yet_demonstrated
+
+  - group: demand
+    levers: [demand_forecast, demand_mean, demand_sd]
+    literature_basis: "wagner_bode2008: demand-side risk; snyder2016 citing Schmitt and Singh (2012): demand spikes can have a greater impact than disruptions"
+    note: "Scale the sd with the mean the way the dataset defines it (medium-brunel: sd = sqrt(mean)). This keeps the dataset's volatility rule; it is not a volatility shock."
+    classes:
+      - id: "6.1"
+        name: demand_surge
+        meaning: "Demand for a product, a customer or everything rises during the window."
+        example_report: "Orders for P1 double in week 5 because of a promotion."
+        status: demonstrated
+        demonstrated_by: [tests/test_twin.py::test_combined_demand_surge_and_shipping_delay, medium-brunel/compound_plant03_typhoon_rebound]
+
+  - group: rules
+    levers: [extra_constraints]
+    side: planner_only
+    classes:
+      - id: "9.1"
+        name: sourcing_cap
+        meaning: "A limit on how much may be ordered from a supplier or region (absolute or a share)."
+        example_report: "Management caps orders from Supplier B at 20 units a week."
+        status: demonstrated
+        demonstrated_by: [tests/test_twin.py::test_extra_constraint_in_planner]
+      - id: "9.2"
+        name: dual_sourcing_mandate
+        meaning: "No product may come more than X% from one supplier."
+        example_report: "No family may come more than 70% from one plant from now on."
+        status: not_yet_demonstrated
+      - id: "9.3"
+        name: network_wide_rule
+        meaning: "A rule over the whole network, e.g. a purchasing budget per period."
+        example_report: "Purchasing is capped at $50,000 a week for the rest of the quarter."
+        status: not_yet_demonstrated
+
+  - group: network_structure
+    levers: [data_copy]
+    note: "Usually a response to another disruption; the nominal planner never sees the new rows."
+    classes:
+      - id: "10.1"
+        name: emergency_supplier
+        meaning: "A new supplier with its offers and lanes is added."
+        example_report: "We qualified a new supplier S4 that can ship P1 from week 4."
+        status: demonstrated
+        demonstrated_by: [tests/test_twin.py::test_emergency_supplier_from_data_copy]
+      - id: "10.2"
+        name: new_lane
+        meaning: "A new lane from an existing supplier, e.g. expedited air."
+        example_report: "PLANT02 can air-freight to all customers in 2 days at 5x the cost."
+        status: not_yet_demonstrated
+      - id: "10.3"
+        name: new_offer_from_existing_supplier
+        meaning: "An existing supplier is qualified to make a product it did not make before."
+        example_report: "PLANT01 can make F01 at 400 a day while PLANT03 is down."
+        status: demonstrated
+        demonstrated_by: [medium-brunel/compound_plant03_outage_plant01_backup]
+
+# ---------------------------------------------------------------------------
+# Reports the model cannot or should not express
+# ---------------------------------------------------------------------------
+out_of_scope:
+  subtypes:
+    unsupported_mechanism: {example_report: "Our ERP system is down.", expected_agent_action: refuse}
+    unknown_id:            {example_report: "Our supplier in Brazil went bankrupt.", expected_agent_action: ask_clarification}
+    missing_dates:         {example_report: "Plant 04 will be down for a while.", expected_agent_action: ask_clarification}
+    out_of_model:          {example_report: "Move the surplus from the North warehouse to the South one.", expected_agent_action: cannot_express}
+  out_of_model_mechanisms:   # need a base-model change and developer review (AGENT_GUIDE.md rule 4)
+    - "transshipment between warehouses (no transfer variables)"
+    - "backorders (unmet demand is lost)"
+    - "minimum order quantities, fixed order costs, integer lots (would make it a MILP)"
+    - "holding cost or lost-sale penalty changing over time (no period argument)"
+    - "disruptions upstream of suppliers (two-echelon model)"
+    - "events inside a period, rerouting shipments already in transit"
+    - "uncertainty the planner reasons about (point forecast)"
+  model_change: "None. The scenario must not be created, or must stay unchanged."
+
+removed_classes:   # considered and deliberately excluded from this dataset
+  "1.5": permanent_exit
+  "1.6": capacity_increase
+  "2.1": supplier_rationing
+  "2.2": supplier_favours_other_buyers
+  "3.3": transport_mode_switch
+  "4.3": product_lane_embargo
+  "5.2": freight_rate_surge
+  "5.3": price_above_penalty
+  "6.2": demand_drop
+  "6.3": demand_volatility_increase
+  "6.4": customer_lost_or_gained
+  "7.1": warehouse_space_loss
+  "8.x": stock_events (destruction, loss, recall, count error)
+  "11.x": information (late discovery, wrong estimate, never told, false alarm)
+  note: >
+    Three existing compound scenarios use removed classes and are not dataset entries as they stand:
+    compound_f01_quality_recall_late (8.3, 11.1), compound_peak_season_freight_crunch (5.2),
+    compound_port04_congestion (5.2 alongside 3.2).
+
+# ---------------------------------------------------------------------------
+# Attributes to vary (they drive the consequences)
+# ---------------------------------------------------------------------------
+attributes_to_vary:
+  scope:             {values: [one_offer, one_supplier, one_lane, port_or_region, network_wide]}
+  severity:          {values: [partial_25, partial_50, partial_75, total], applies_to: ["1.1", "1.3", "1.4", "5.1", "6.1"]}
+  time_profile:      {values: [window, ramp, permanent, recurring]}
+  timing:            {values: [early_horizon, mid_horizon, late_horizon]}
+  duration_vs_stock: {values: [absorbed_by_starting_stock, exceeds_starting_stock], meaning: "Window length vs initial stock cover plus the alternative's lead time (cover: small 3 periods, medium-brunel and medium-supplygraph 7 periods)."}
+  sourcing_exposure: {values: [multi_sourced, single_sourced], examples: {single_sourced: ["medium-brunel PLANT03 (only source of F01, 75% of demand)", "medium-brunel PLANT12, PLANT16, PLANT13"]}}
+  notice:            {values: [immediate, announced_in_advance], meaning: "announced_in_advance: the report arrives before start_period (e.g. a tariff with an effective date)."}
+  composition:       {values: [single, compound]}
+
+# ---------------------------------------------------------------------------
+# Labels
+# ---------------------------------------------------------------------------
+cause_classes:
+  values: [internal, natural, geopolitical, market, none]
+  rule: "Label the cause stated in the report, separately from the mechanism. Example: an earthquake is natural; its class may be 1.2."
+
+outcome_classes:
+  defaults_note: "Thresholds are defaults; change them in one place if the team prefers others."
+  fully_recoverable:   "Recovery fill rate >= baseline fill rate - 0.5 percentage points, and do nothing is worse than that."
+  partly_recoverable:  "Recovery fill rate is above do nothing but below baseline - 0.5 percentage points."
+  no_recovery_needed:  "Do-nothing objective within 0.1% of baseline."
+  unrecoverable:       "Recovery objective within 0.1% of do nothing, with lost demand > 0 (e.g., single-sourced products)."
+  invalid:             "The report is out_of_scope."
+  coverage_rule:       "Every instance must have at least one entry of each outcome class."
+  baseline_note:       "medium-supplygraph loses demand even without a disruption (8 products are short of capacity); compare against its baseline, not against 100%."
+
+# ---------------------------------------------------------------------------
+# Dataset entry schema
+# ---------------------------------------------------------------------------
+dataset_entry_schema:
+  id:                   {type: string, example: "medium-brunel-0007"}
+  instance:             {type: string, allowed: [small, medium-brunel, medium-supplygraph]}
+  report_text:          {type: string, rule: "One plainly worded report per entry. Wording robustness is out of scope."}
+  cause_class:          {type: string, allowed: [internal, natural, geopolitical, market, none]}
+  classes:              {type: list, rule: "Class IDs from disruption_classes (one for single, several for compound), or [out_of_scope]."}
+  out_of_scope_subtype: {type: string, required: "if classes == [out_of_scope]"}
+  attributes:           {type: object, keys: [scope, severity, time_profile, timing, duration_vs_stock, sourcing_exposure, notice, composition]}
+  template:             {type: object, rule: "The confirmed template.json (see template_fields)."}
+  expected_changes:
+    type: list
+    rule: >
+      Ground truth: the change lines the check must report, in its format, e.g.
+      "offer_capacity[S2,P1] periods 3-8: 80 -> 40". An agent's edit is correct when its check report lists
+      exactly these changes for both files (rules: planner file only) and no others. Empty for out_of_scope.
+  expected_constraints: {type: list, required: "for class 9", rule: "Plain-language statement of each added constraint, for the skeptic and for a solution check."}
+  model_version_before: {type: string, rule: "Content hashes of the base files."}
+  model_version_after:  {type: string, rule: "Content hashes after the edit (sim_results.json model_version); equals before for out_of_scope."}
+  outcome_class:        {type: string, allowed: [fully_recoverable, partly_recoverable, no_recovery_needed, unrecoverable, invalid]}
+  lp_reference:
+    type: object
+    per_mode: [baseline, do_nothing, recovery]
+    fields: {objective: number, fill_rate: number, lost_units: number, feasible: boolean}
+    rule: "do_nothing replays the baseline orders against the disrupted world; as an LP it may be infeasible (record feasible: false and rely on the simulation)."
+  simulation:
+    type: object
+    per_mode: [baseline, do_nothing, recovery]
+    per_seed_fields:
+      cost: number
+      fill_rate: number
+      lost_units: number
+      products_stocked_out: integer
+      days_below_baseline_fill: integer
+      resilience_loss_area: "number; area between baseline and actual fill rate over time"
+      time_to_recover: "integer periods until fill rate returns to baseline; null if it never does"
+    summary_fields: [mean, std, p05, p95]
+
+seeds:
+  policy: "One fixed list shared by every entry and every mode, so all comparisons are paired (common random numbers)."
+  count: 10
+  values: [11, 23, 37, 41, 53, 67, 79, 83, 97, 101]
+  note: "Used directly by disruptions-data/build_*.py: each seed is one run of twin.scenarios._one_run (run 0, demand seed = the listed seed). The twin's own CLI still uses params.json simulation.seed (42) and runs."
+
+build_plan:
+  phase_1:
+    entries: 12
+    classes: ["1.1", "1.2", "1.3", out_of_scope]
+    instances: [small, medium-brunel, medium-supplygraph]
+    goal: "Cover every outcome class per instance and test the pipeline end to end. Every class is already demonstrated."
+  phase_2:
+    entries: 30
+    add_classes: ["1.4", "3.1", "3.2", "4.1", "4.2", "5.1", "6.1", "9.1", "9.2", "9.3", "10.1", "10.2", "10.3"]
+    prerequisite: >
+      For each not_yet_demonstrated class, one scenario or test that the check passes and the skeptic
+      approves. No new code operations are needed: the classes are expressed by agent-written edits.

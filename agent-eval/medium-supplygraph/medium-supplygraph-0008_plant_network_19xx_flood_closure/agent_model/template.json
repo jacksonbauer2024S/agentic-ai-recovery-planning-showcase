@@ -1,0 +1,18 @@
+{
+  "disruption_name": "plant network 19xx flood closure",
+  "description": "Flooding closes every route out of the 19xx plant network (13 plants) from day 36 to day 41.",
+  "start_period": 35,
+  "end_period": 40,
+  "known_from_period": 35,
+  "details": {
+    "disruption_type": null,
+    "supplier_id": null,
+    "product_id": null,
+    "warehouse_id": null,
+    "impact_pct": null,
+    "location": null,
+    "region": "plant network 19xx",
+    "suppliers": 13,
+    "lanes": "every lane of every 19xx plant"
+  }
+}

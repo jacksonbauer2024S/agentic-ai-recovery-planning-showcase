@@ -1,0 +1,24 @@
+{
+  "disruption_name": "plant2117 escalating strike",
+  "description": "A strike at Plant 2117 escalates: output falls by 25% from day 11, by 50% from day 18 and by 75% from day 25. The plant is back to normal on day 32.",
+  "start_period": 10,
+  "end_period": 30,
+  "known_from_period": 10,
+  "details": {
+    "supplier_id": "PL2117",
+    "steps": [
+      {
+        "periods": "10-16",
+        "impact_pct": 25
+      },
+      {
+        "periods": "17-23",
+        "impact_pct": 50
+      },
+      {
+        "periods": "24-30",
+        "impact_pct": 75
+      }
+    ]
+  }
+}

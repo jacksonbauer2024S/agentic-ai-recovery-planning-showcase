@@ -1,0 +1,50 @@
+{
+  "entry": "medium-supplygraph-0008_plant_network_19xx_flood_closure",
+  "status": "approved",
+  "message": "Skeptic approved the draft. The draft faithfully implements the confirmed template: both optimization_engine.route_available (planner belief) and world.route_open (truth) close every route whose supplier is one of the 13 19xx plants for periods 35-40, matching the template's region, 13-plant scope, and day 36-41 window. No relaxation, no mechanics change, and belief equals truth (known_from_period = start_period = 35).",
+  "seconds": 334.4,
+  "rounds": [
+    {
+      "round": 1,
+      "modeler_status": "ready_for_review",
+      "modeler_model": "vt-arc-llm",
+      "modeler_attempts": 1,
+      "skeptic_status": "approved",
+      "skeptic_model": "DeepSeek-V4.1-Flash",
+      "blocking_objections": [],
+      "advisory_objections": []
+    }
+  ],
+  "final_modeler_status": "ready_for_review",
+  "final_attempts": [
+    {
+      "number": 1,
+      "ok": true,
+      "problems": []
+    }
+  ],
+  "has_model": true,
+  "agent_model": "agent-eval/medium-supplygraph/medium-supplygraph-0008_plant_network_19xx_flood_closure/agent_model",
+  "change_match": {
+    "planner": {
+      "expected": 852,
+      "agent": 852,
+      "matching": 852,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    },
+    "world": {
+      "expected": 852,
+      "agent": 852,
+      "matching": 852,
+      "precision": 1.0,
+      "recall": 1.0,
+      "exact": true,
+      "missing_examples": [],
+      "extra_examples": []
+    }
+  }
+}
