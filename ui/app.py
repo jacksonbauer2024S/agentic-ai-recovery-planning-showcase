@@ -48,8 +48,8 @@ from agents.modeler import Modeler, slug  # noqa: E402
 from agents.review import review_and_revise, save_review  # noqa: E402
 from agents.skeptic import Skeptic  # noqa: E402
 from twin.schema import load_dataset  # noqa: E402
-from ui.data_views import (changed_suppliers, data_tables, filter_table, network_chart,  # noqa: E402
-                           network_frames, settings_table)
+from ui.data_views import (apply_column_filters, changed_suppliers, data_tables, filter_table,  # noqa: E402
+                           is_number_column, network_chart, network_frames, settings_table)
 
 # Where drafts, templates and runs go (git-ignored). TWIN_WORK lets tests use a temporary folder.
 WORK = Path(os.environ.get("TWIN_WORK", ROOT / "work"))
@@ -170,6 +170,41 @@ def changes_table(lines: list[str]) -> pd.DataFrame:
         else:
             rows.append({"What": ln, "Where": "", "Periods": "", "Before": "", "After": ""})
     return pd.DataFrame(rows)
+
+
+def column_controls(df: pd.DataFrame, table: str) -> tuple[list[str], dict]:
+    """The "Columns" panel of one data table: which columns to show, and filters on any column.
+    Returns (columns to show, filters for data_views.apply_column_filters)."""
+    cols = list(df.columns)
+    with st.expander("Columns: show, hide and filter", expanded=False):
+        c1, c2 = st.columns(2)
+        show = c1.multiselect("Show columns", cols, default=cols, key=f"show_{table}",
+                              placeholder="Choose columns")
+        by = c2.multiselect("Filter on columns", cols, key=f"by_{table}", placeholder="Choose a column to filter")
+        filters: dict = {}
+        for col in by:
+            s, key = df[col], f"f_{table}_{col}"
+            if is_number_column(s):
+                lo, hi = s.min(), s.max()
+                if lo == hi:
+                    st.caption(f"{col}: every row has {lo:g}.")
+                    continue
+                if pd.api.types.is_integer_dtype(s):
+                    rng = st.slider(col, int(lo), int(hi), (int(lo), int(hi)), key=key)
+                else:
+                    rng = st.slider(col, float(lo), float(hi), (float(lo), float(hi)), key=key)
+                empty = True
+                if s.isna().any():
+                    empty = st.checkbox(f"Also show rows with no {col} value (for example, no limit)", value=True,
+                                        key=f"{key}_empty")
+                filters[col] = (rng[0], rng[1], empty)
+            else:
+                values = sorted(s.dropna().astype(str).unique())
+                if len(values) <= 200:
+                    filters[col] = st.multiselect(col, values, key=key, placeholder=f"All values of {col}")
+                else:
+                    filters[col] = st.text_input(f"{col} contains", key=key)
+    return (show or cols), filters
 
 
 # ---------------------------------------------------------------------------------------------------------------
@@ -532,8 +567,9 @@ with tab_data:
                 st.dataframe(settings_table(net), hide_index=True, use_container_width=True)
                 continue
             full = tables[name]
-            df = filter_table(full, f_sup, f_prod, f_cust, f_text)
-            st.caption(f"{len(df):,} of {len(full):,} rows")
+            show, col_filters = column_controls(full, name)
+            df = apply_column_filters(filter_table(full, f_sup, f_prod, f_cust, f_text), col_filters)[show]
+            st.caption(f"{len(df):,} of {len(full):,} rows · {len(show)} of {len(full.columns)} columns")
             st.dataframe(df, hide_index=True, use_container_width=True)
             st.download_button(f"Download these rows (CSV)", df.to_csv(index=False),
                                file_name=f"{Path(S.dataset).name}_{name.lower().replace(' / ', '_').replace(' ', '_')}.csv",

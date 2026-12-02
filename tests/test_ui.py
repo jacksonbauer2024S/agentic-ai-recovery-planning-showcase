@@ -162,7 +162,13 @@ def test_data_and_network_tabs_render():
     at.multiselect(key="data_sup").set_value(["S1"]).run()                  # data filters
     at.text_input(key="data_search").input("W2").run()
     assert not at.exception
-    assert any(c.value.endswith("rows") for c in at.caption)
+    assert any(" rows · " in c.value for c in at.caption)
+    at.multiselect(key="show_Lanes").set_value(["From supplier", "To"]).run()   # column controls
+    lead = next(o for o in at.multiselect(key="by_Lanes").options if o.startswith("Lead time"))
+    at.multiselect(key="by_Lanes").set_value([lead]).run()
+    assert not at.exception
+    assert any(s.key == f"f_Lanes_{lead}" for s in at.slider)
+    assert any("of 4 columns" in c.value for c in at.caption)
 
 
 def test_filter_table():
@@ -189,3 +195,24 @@ def test_network_filters():
     assert set(e.supplier) == {"PLANT03"}
     n, e = network_frames(net, suppliers={"PLANT01"}, products={"F04"})       # PLANT01 does not make F04
     assert e.empty and n.empty
+
+
+def test_apply_column_filters():
+    from twin.schema import load_dataset
+    from ui.data_views import apply_column_filters, data_tables, is_number_column
+    net = load_dataset(ROOT / "datasets/medium-brunel")
+    t = data_tables(net)
+    lanes = t["Lanes"]
+    lead = next(c for c in lanes.columns if c.startswith("Lead time"))
+    assert is_number_column(lanes[lead]) and not is_number_column(lanes["To"])
+    long = apply_column_filters(lanes, {lead: (10, 20, False)})
+    assert set(long["From supplier"]) == {"PLANT02"}                        # the only 14-day lanes
+    two = apply_column_filters(lanes, {"To": ["C01", "C02"], "From supplier": "plant03"})
+    assert set(two["To"]) == {"C01", "C02"} and set(two["From supplier"]) == {"PLANT03"}
+    assert len(apply_column_filters(lanes, {"To": [], "missing column": ["x"]})) == len(lanes)
+    offers = t["Supplier offers"]
+    cap = next(c for c in offers.columns if c.startswith("Capacity"))
+    if offers[cap].isna().any():                                           # no-limit offers kept only on request
+        lo, hi = offers[cap].min(), offers[cap].max()
+        assert len(apply_column_filters(offers, {cap: (lo, hi, True)})) == len(offers)
+        assert len(apply_column_filters(offers, {cap: (lo, hi, False)})) == offers[cap].notna().sum()

@@ -4,6 +4,8 @@ HOW TO READ THIS FILE
   data_tables(net)                 the dataset as plain-language tables (one per CSV file), for the data tab
   filter_table(df, ...)            keep the rows of one table that match the chosen suppliers / products /
                                    customers and a free-text search (columns a table does not have are ignored)
+  apply_column_filters(df, f)      per-column filters chosen in a table's "Columns" panel: a numeric range, a
+                                   list of values, or a text match
   network_frames(net, ...)         the network as two tables: nodes (suppliers left, customers/warehouses right)
                                    and edges (one per lane in use), filtered by products, suppliers, customers,
                                    lead time, or "changed suppliers only"
@@ -80,6 +82,33 @@ def filter_table(df: pd.DataFrame, suppliers=None, products=None, customers=None
     if search.strip():
         q = search.strip().lower()
         keep &= df.astype(str).apply(lambda col: col.str.lower().str.contains(q, regex=False)).any(axis=1)
+    return df[keep]
+
+
+def is_number_column(s: pd.Series) -> bool:
+    """True for numeric columns that have at least one value (booleans are treated as text)."""
+    return pd.api.types.is_numeric_dtype(s) and not pd.api.types.is_bool_dtype(s) and s.notna().any()
+
+
+def apply_column_filters(df: pd.DataFrame, filters: dict) -> pd.DataFrame:
+    """Rows matching every column filter. A filter is, per column:
+      (low, high, keep_empty)  numeric range, inclusive; keep_empty keeps rows with no value (e.g. no capacity limit)
+      [values]                 the column's value (as text) is one of these
+      "text"                   the column contains this text (case-insensitive)
+    Empty filters keep everything; columns the table does not have are ignored."""
+    keep = pd.Series(True, index=df.index)
+    for col, f in filters.items():
+        if col not in df.columns or f in (None, "", [], ()):
+            continue
+        s = df[col]
+        if isinstance(f, tuple):
+            lo, hi, keep_empty = f
+            num = pd.to_numeric(s, errors="coerce")
+            keep &= num.between(lo, hi) | (num.isna() if keep_empty else False)
+        elif isinstance(f, (list, set)):
+            keep &= s.astype(str).isin({str(v) for v in f})
+        else:
+            keep &= s.astype(str).str.lower().str.contains(str(f).strip().lower(), regex=False)
     return df[keep]
 
 
