@@ -350,22 +350,23 @@
     ],
     "agent_status": "approved",
     "agent_seconds": 171.5,
+    "delivered_by_system": true,
     "fill_rate_mean": {
       "baseline": 0.926828,
       "do_nothing": 0.926828,
       "oracle": 0.909298,
-      "agent": 0.910146,
-      "human": 0.912814
+      "agent": 0.901418,
+      "human": 0.861812
     },
     "cost_mean": {
       "baseline": 7261814,
       "do_nothing": 7261814,
       "oracle": 7429248,
-      "agent": 7421130,
-      "human": 7394726
+      "agent": 7487305,
+      "human": 7846086
     },
-    "agent_vs_human_cost_saved": -26404.672,
-    "agent_vs_human_lost_units_avoided": -5339.3259,
+    "agent_vs_human_cost_saved": 358781.2476,
+    "agent_vs_human_lost_units_avoided": 79435.6032,
     "changes_exact": {
       "planner": false,
       "world": false
@@ -374,10 +375,9 @@
     "rule_violation_excess_mean": {
       "do_nothing": 39916.2485,
       "oracle": 0.0,
-      "agent": 1431.4661,
-      "human": 7164.9788
-    },
-    "delivered_by_system": true
+      "agent": 0.0,
+      "human": 0.0
+    }
   },
   {
     "entry": "medium-supplygraph-0012_dual_sourcing_mandate",
@@ -390,22 +390,23 @@
     ],
     "agent_status": "approved",
     "agent_seconds": 512.6,
+    "delivered_by_system": true,
     "fill_rate_mean": {
       "baseline": 0.926828,
       "do_nothing": 0.926828,
       "oracle": 0.922859,
-      "agent": 0.92215,
-      "human": 0.923155
+      "agent": 0.914322,
+      "human": 0.869845
     },
     "cost_mean": {
       "baseline": 7261814,
       "do_nothing": 7261814,
       "oracle": 7280383,
-      "agent": 7282953,
-      "human": 7278115
+      "agent": 7345114,
+      "human": 7774780
     },
-    "agent_vs_human_cost_saved": -4837.3061,
-    "agent_vs_human_lost_units_avoided": -2072.6744,
+    "agent_vs_human_cost_saved": 429665.8973,
+    "agent_vs_human_lost_units_avoided": 89137.8762,
     "changes_exact": {
       "planner": true,
       "world": true
@@ -414,10 +415,9 @@
     "rule_violation_excess_mean": {
       "do_nothing": 342.8791,
       "oracle": 0.0,
-      "agent": 6.0249,
-      "human": 30.1245
-    },
-    "delivered_by_system": true
+      "agent": 0.0,
+      "human": 0.0
+    }
   },
   {
     "entry": "medium-supplygraph-0013_daily_purchasing_budget",
@@ -430,22 +430,23 @@
     ],
     "agent_status": "approved",
     "agent_seconds": 434.5,
+    "delivered_by_system": true,
     "fill_rate_mean": {
       "baseline": 0.926828,
       "do_nothing": 0.926828,
       "oracle": 0.87691,
-      "agent": 0.880855,
-      "human": 0.892437
+      "agent": 0.867929,
+      "human": 0.832119
     },
     "cost_mean": {
       "baseline": 7261814,
       "do_nothing": 7261814,
       "oracle": 7796810,
-      "agent": 7748407,
-      "human": 7608067
+      "agent": 7873048,
+      "human": 8194752
     },
-    "agent_vs_human_cost_saved": -140340.1707,
-    "agent_vs_human_lost_units_avoided": -23199.7005,
+    "agent_vs_human_cost_saved": 321703.1603,
+    "agent_vs_human_lost_units_avoided": 71811.3331,
     "changes_exact": {
       "planner": true,
       "world": true
@@ -454,10 +455,9 @@
     "rule_violation_excess_mean": {
       "do_nothing": 454299.2059,
       "oracle": 0.0,
-      "agent": 22614.6084,
-      "human": 112209.4047
-    },
-    "delivered_by_system": true
+      "agent": 0.0,
+      "human": 0.0
+    }
   },
   {
     "entry": "medium-supplygraph-0014_emergency_supplier_pl9001",

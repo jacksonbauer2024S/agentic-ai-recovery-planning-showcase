@@ -23,7 +23,7 @@ A test of the agentic system (modeler + skeptic) on the 15 `medium-supplygraph` 
 
 baseline, do_nothing and oracle come from the entry's stored results. The harness reproduces the stored oracle cost for every entry.
 
-4. **Rule violations (class 9).** A management rule changes only the planner, so the true world never enforces it. A plan made before the rule is known breaks it at no cost. For 0011–0013 the harness measures how far the orders placed go over the rule during its window: units over the cap, units over the 50% share, or spending over the budget.
+4. **Rules (class 9): no orders until there is a plan.** A management rule changes only the planner, so the true world never enforces it, and ordering on the old plan would break the rule at no cost in the simulation. So for 0011–0013, the agent and the human team place **no orders at all** from the rule's first day until their plan is ready: 1 day for the agent, 5 for the human team. The demand this misses is lost (`STOP_WITHOUT_PLAN_CLASSES` in the harness; `before_plan` in `evaluation.json`). The harness also measures each run's rule violations: units over the cap, units over the 50% share, or spending over the budget. With this policy they are 0 for both.
 
 ## Output
 
@@ -51,27 +51,29 @@ baseline, do_nothing and oracle come from the entry's stored results. The harnes
 | 0008 regional closure | 4.2 | approved | 334 s | exact | 2 ± 19 | 369 ± 2,680 | 4/10 |
 | 0009 price +25% | 5.1 | approved | 202 s | exact | −61 ± 161 | 29 ± 1,332 | 1/10 |
 | 0010 demand +50% | 6.1 | approved | 310 s | equivalent (rounding in the 4th decimal) | −463 ± 1,352 | −1,363 ± 4,621 | 4/10 |
-| 0011 sourcing cap | 9.1 | approved | 172 s | different formulation (see below) | −5,339 ± 396 | −26,405 ± 3,126 | 0/10 |
-| 0012 dual sourcing | 9.2 | approved | 513 s | exact | −2,073 ± 5,267 | −4,837 ± 18,679 | 4/10 |
-| 0013 daily budget | 9.3 | approved | 434 s | exact | −23,200 ± 2,490 | −140,340 ± 20,654 | 0/10 |
+| 0011 sourcing cap | 9.1 | approved | 172 s | different formulation (see below) | **79,436 ± 12,017** | 358,781 ± 114,910 | **10/10** |
+| 0012 dual sourcing | 9.2 | approved | 513 s | exact | **89,138 ± 10,938** | 429,666 ± 128,225 | **10/10** |
+| 0013 daily budget | 9.3 | approved | 434 s | exact | **71,811 ± 6,721** | 321,703 ± 60,029 | **10/10** |
 | 0014 emergency supplier | 10.1 | approved | 386 s | equivalent (gated by route and capacity) | **4,231 ± 2,835** | 11,487 ± 19,172 | **10/10** |
 | 0015 new offer | 10.3 | **check_failed** | 1,422 s | exact, but blocked by the guard | (1,962 ± 558) | (8,844 ± 5,173) | (10/10) |
 
-"Agent better (seeds)" counts the seeds where the agent lost fewer units than the human team. The agent ends within 0.1 point of the oracle's fill rate in every entry outside class 9.
+"Agent better (seeds)" counts the seeds where the agent lost fewer units than the human team. The agent ends within 0.1 point of the oracle's fill rate in every entry outside class 9. In class 9, the agent's one day without orders costs it 0.8–0.9 points against the oracle.
 
-Class 9 rule violations during the rule window (mean per seed):
+Class 9 (fill rate / lost units, mean of 10 seeds; agent and human place no orders before their plan):
 
-| Entry | do nothing | oracle | agent | human |
+| Entry | do nothing (breaks the rule) | oracle | agent | human |
 |---|---|---|---|---|
-| 0011 units over the cap | 39,916 (28 days) | 0 | 1,431 (1 day) | 7,165 (5 days) |
-| 0012 units over the 50% share | 343 (49 days) | 0 | 6 (1 day) | 30 (5 days) |
-| 0013 spend over the budget | 454,299 (21 days) | 0 | 22,615 (1 day) | 112,209 (5 days) |
+| 0011 sourcing cap | 92.68% / 146,679 | 90.93% / 181,788 | 90.14% / 197,606 | 86.18% / 277,042 |
+| 0012 dual sourcing | 92.68% / 146,679 | 92.29% / 154,644 | 91.43% / 171,794 | 86.98% / 260,932 |
+| 0013 daily budget | 92.68% / 146,679 | 87.69% / 246,708 | 86.79% / 264,725 | 83.21% / 336,536 |
+
+Do nothing keeps the old plan and breaks the rule on every day of its window: 39,916 units over the cap (0011), 343 units over the 50% share (0012), and 454k over the budget (0013). The oracle, agent and human team never break it.
 
 ## Findings
 
 - **Fast and accurate.** 14 of 15 drafts were approved in the first skeptic round, in 3–9 minutes, with no repair attempts. 12 of 15 match the hidden change list exactly. Two more behave the same and differ only in how they are written, so a plain line match undercounts them.
 - **Value of responding in 1 day instead of 5** is clear wherever re-planning has room to act: 0007 (lane closure: ship through other lanes sooner), 0014 and 0015 (use the new option sooner). There, the agent loses 2,000–4,500 fewer units and is better in all 10 seeds. Where re-planning cannot help, timing makes no difference. That covers the plant capacity losses (SupplyGraph has 5% spare capacity), the price shock, and the short delays.
-- **Class 9: the human team only looks better because it breaks the rule for longer.** Its fill rate and cost look better, but its plan breaks the rule for 5 days and the agent's for 1. For example, 0013 goes 112k over the budget against 22.6k. Read class 9 by its violations, not by fill and cost.
+- **Class 9: speed matters most here.** Without a plan, a team has to stop ordering to stay within the rule. Four extra days without orders cost the human team 72,000–89,000 more lost units (49–61% of the nominal lost demand) and 0.32–0.43M more cost, in every seed. This is the largest agent-vs-human gap in the dataset. (Earlier version, kept for the record: if both kept ordering on the old plan, the human team looked better only because it broke the rule for 5 days instead of 1.)
 - **0011 formulation.** The agent modelled the management cap as PL2103's `supplier_capacity` = 1,000 in both files. The ground truth uses an `extra_constraints` rule in the planner only. The planner behaves the same, but the agent's world makes the supplier refuse orders over 1,000. In the twin's own report, "do nothing" would then look worse than it really is. The skeptic approved it, and its guide doesn't separate a supplier limit from a buyer's rule clearly.
 - **0015 was blocked by the relaxation guard, not by a modelling error.** Raising PL1903's `supplier_capacity` by 600 ("on top of its current output") counts as a relaxation. Only `details.approved_relaxations` in the template allows one, and nothing sets that field: not the parse step, the guide or the spec. So an approved capacity increase can never pass. What happened:
   - **Round 1:** the guard blocked the correct draft, so on its second attempt the modeler **dropped the +600** to get past it. That draft is incomplete, because PL1903's shared capacity of 517 then caps the new offer. The skeptic rejected it for the wrong reason: it read "new offer is 0 before period 14" as removing existing capacity. It missed the real gap.

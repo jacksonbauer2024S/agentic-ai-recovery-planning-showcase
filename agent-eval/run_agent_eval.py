@@ -46,6 +46,10 @@ GT_ROOT = TWIN_ROOT / "disruptions-data" / INSTANCE
 OUT = HERE / INSTANCE
 AGENT_DELAY = 1          # periods (= days in SupplyGraph) from the disruption start until the agent's plan is used
 HUMAN_DELAY = 5          # same plan, used 5 days after the start
+# Before its plan is ready, a team facing a management rule (class 9) places NO orders: ordering on the old plan
+# would break the rule, so it stops and loses demand instead. Other classes keep the old plan until then (the
+# true world refuses what cannot be delivered, and no rule is broken).
+STOP_WITHOUT_PLAN_CLASSES = ("9.",)
 WORKERS = 31
 AGENT_PROCESSES = 6      # agent pipelines run at the same time (LLM endpoint load)
 VIOLATION_TOL = 1e-3     # LP round-off: smaller excesses are not counted
@@ -99,6 +103,11 @@ def violations(num: str, requested: dict, net) -> dict | None:
     per, unit = RULES[num](requested, net)
     bad = {k: v for k, v in per.items() if v > VIOLATION_TOL}
     return {"excess": round(sum(bad.values()), 4), "unit": unit, "periods_violated": sorted(bad)}
+
+
+def stops_without_plan(gt: Path) -> bool:
+    classes = json.loads((gt / "entry.json").read_text())["classes"]
+    return any(c.startswith(STOP_WITHOUT_PLAN_CLASSES) for c in classes)
 
 
 def entry_folder(num: str) -> Path:
@@ -179,15 +188,26 @@ def compare_changes(gt: Path, agent_dir: Path) -> dict:
 # ---------------------------------------------------------------------------------------------------------
 # 3. Scoring in the hidden true world
 # ---------------------------------------------------------------------------------------------------------
-def task_sim(gt_model: str, planner_dir: str, seed: int, known_from: int, num: str = "") -> dict:
+def task_sim(gt_model: str, planner_dir: str, seed: int, known_from: int, num: str = "",
+             hold_from: int | None = None) -> dict:
     """One seed: true world (gt_model's world.py + data), planner = base engine before known_from, then the
-    engine (and data) in planner_dir. Same demand draws as twin.scenarios._one_run with run number 0."""
+    engine (and data) in planner_dir. Same demand draws as twin.scenarios._one_run with run number 0.
+    hold_from: if given, NO orders are placed in periods hold_from .. known_from - 1 (the team knows a rule
+    applies but has no plan yet, so it stops ordering rather than break the rule)."""
     from twin import demand as demand_mod
     from twin import models
     from twin.planner import RollingPlanner
     from twin.scenarios import View
     from twin.schema import load_dataset
     from twin.simulation import run_once
+
+    class HoldPlanner(RollingPlanner):
+        def plan(self, t, inventory, pipeline):
+            if hold_from is not None and hold_from <= t < known_from:
+                self.log.append({"period": t, "objective": None, "ordered": 0.0})
+                return {}
+            return super().plan(t, inventory, pipeline)
+
     base = load_dataset(DATASET)
     gt = models.load_scenario(gt_model)
     real = load_dataset(gt.data) if gt.data else base
@@ -195,7 +215,7 @@ def task_sim(gt_model: str, planner_dir: str, seed: int, known_from: int, num: s
     pl_net = load_dataset(pl.data) if pl.data else base
     z = demand_mod.shocks(base, seed, [p for (_, p) in real.demand_pairs()])
     view = View(models.BASE_ENGINE, base, pl.engine, pl_net, known_from)
-    o = run_once(real, gt.world, RollingPlanner(view), z, seed)
+    o = run_once(real, gt.world, HoldPlanner(view), z, seed)
     return {"cost": o["overall_cost"], "fill_rate": o["fill_rate"], "lost_units": o["lost_units"],
             "products_stocked_out": sum(1 for v in o["lost_by_product"].values() if v > 1e-6),
             "refused_units": o["refused_units"], "purchase_cost": o["purchase_cost"],
@@ -255,18 +275,19 @@ def main() -> None:
             continue
         gt = entry_folder(n)
         start = json.loads((gt / "entry.json").read_text())["template"]["start_period"]
+        hold = start if stops_without_plan(gt) else None
         for label, delay in (("agent", AGENT_DELAY), ("human", HUMAN_DELAY)):
             for s in SEEDS:
-                jobs.append((n, label, s, str(gt / "model"), str(TWIN_ROOT / r["agent_model"]), start + delay))
+                jobs.append((n, label, s, str(gt / "model"), str(TWIN_ROOT / r["agent_model"]), start + delay, hold))
         if n in RULES:      # rule entries: oracle and nominal orders on every seed, to compare violations
             for s in SEEDS:
-                jobs.append((n, "oracle_check", s, str(gt / "model"), str(gt / "model"), start))
-                jobs.append((n, "nominal_orders", s, str(gt / "model"), str(gt / "model"), 10**9))
+                jobs.append((n, "oracle_check", s, str(gt / "model"), str(gt / "model"), start, None))
+                jobs.append((n, "nominal_orders", s, str(gt / "model"), str(gt / "model"), 10**9, None))
         else:
-            jobs.append((n, "oracle_check", SEEDS[0], str(gt / "model"), str(gt / "model"), start))
+            jobs.append((n, "oracle_check", SEEDS[0], str(gt / "model"), str(gt / "model"), start, None))
     t0 = time.time()
     with ProcessPoolExecutor(max_workers=WORKERS, mp_context=ctx) as ex:
-        futs = [ex.submit(task_sim, gm, pd, s, kf, n) for (n, _, s, gm, pd, kf) in jobs]
+        futs = [ex.submit(task_sim, gm, pd, s, kf, n, hold) for (n, _, s, gm, pd, kf, hold) in jobs]
         results = [f.result() for f in futs]
     print(f"simulations: {len(jobs)} runs in {time.time() - t0:.0f} s", flush=True)
 
@@ -289,6 +310,7 @@ def main() -> None:
             stored_oracle = modes["oracle"][0]["cost"]
             res.update({
                 "known_from": {"oracle": start, "agent": start + AGENT_DELAY, "human": start + HUMAN_DELAY},
+                "before_plan": "no orders" if stops_without_plan(gt) else "baseline plan continues",
                 "oracle_reproduced": abs(got["oracle_check"][0]["cost"] - stored_oracle) <= 1e-6 * stored_oracle,
                 "change_match": r.get("change_match"),
                 "summary": {m: summary(v) for m, v in per_seed.items()},
