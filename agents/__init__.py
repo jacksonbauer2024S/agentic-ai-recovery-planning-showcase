@@ -1,4 +1,4 @@
-"""Agents of the disruption war room. Built so far: the modeler (agents/modeler.py).
+"""Agents of the disruption war room. Built so far: the modeler, the skeptic and the interpreter.
 
 Interfaces the orchestrator will use:
     from agents import Modeler
@@ -8,7 +8,9 @@ Interfaces the orchestrator will use:
     r.skeptic_packet()                              # exactly what the skeptic may read
     r2 = m.revise(r, objections)                    # next round after a rejection
 """
+from .interpreter import Interpreter, save_interpretation
 from .modeler import Modeler, save_result
-from .schemas import DisruptionTemplate, ModelerResult, ParseResult
+from .schemas import DisruptionTemplate, InterpretationResult, ModelerResult, ParseResult
 
-__all__ = ["Modeler", "save_result", "DisruptionTemplate", "ModelerResult", "ParseResult"]
+__all__ = ["Interpreter", "save_interpretation", "Modeler", "save_result", "DisruptionTemplate",
+           "InterpretationResult", "ModelerResult", "ParseResult"]

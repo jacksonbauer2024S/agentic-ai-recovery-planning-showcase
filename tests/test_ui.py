@@ -17,6 +17,7 @@ sys.path.insert(0, str(ROOT / "tests"))
 
 st_testing = pytest.importorskip("streamlit.testing.v1")
 
+import agents.interpreter as interpreter_mod  # noqa: E402
 import agents.modeler as modeler_mod  # noqa: E402
 import agents.skeptic as skeptic_mod  # noqa: E402
 from agents.llm import FakeLLM  # noqa: E402
@@ -38,6 +39,9 @@ def wait_for_job(at, timeout=300):
 APPROVE = json.dumps({"verdict": "approve", "summary": "The change matches the confirmed disruption.",
                       "objections": [], "warning_judgments": [], "changed_items_reviewed": [],
                       "residual_risks": []})
+EXPLAIN = json.dumps({"headline": "Re-planning avoids the lost demand.", "claims": [
+    {"text": "Re-planning avoids lost demand compared with keeping the original plan.", "evidence_refs": ["C1"]}],
+    "caveats": [], "follow_up_questions": [], "needs_modeler": None})
 
 
 @pytest.fixture
@@ -46,9 +50,10 @@ def fake_llm(monkeypatch, tmp_path):
     question = parse_reply(fields={"start_period": None, "end_period": None}, quotes={"start_period": "", "end_period": ""},
                            missing=["start_period", "end_period"], questions=["Which periods are affected?"])
     fake = HeldLLM([question, parse_reply(), reply(cap_edit("optimization_engine.py"), cap_edit("world.py")),
-                    APPROVE])
+                    APPROVE, EXPLAIN])
     monkeypatch.setattr(modeler_mod, "LLMClient", lambda role="modeler", *a, **k: fake)
     monkeypatch.setattr(skeptic_mod, "LLMClient", lambda role="skeptic", *a, **k: fake)
+    monkeypatch.setattr(interpreter_mod, "LLMClient", lambda role="interpreter", *a, **k: fake)
     monkeypatch.setenv("TWIN_WORK", str(tmp_path / "work"))
     monkeypatch.setenv("VT_ARC_API_KEY", "test-key")
     yield fake
@@ -120,7 +125,15 @@ def test_full_flow_with_scripted_llm(fake_llm, tmp_path):
     assert any("Time taken since approval" in c.value for c in at.caption)
     r = at.session_state.run["results"]
     assert r["scenarios"]["recovery"]["fill_rate_mean"] > r["scenarios"]["do_nothing"]["fill_rate_mean"]
-    assert len(fake_llm.calls) == 4                              # parse x2, draft, skeptic; reruns repeated none
+
+    explain = next(b for b in at.button if b.label == "Explain these results")
+    explain.click().run()
+    wait_for_job(at)
+    assert not at.exception, at.exception
+    assert at.session_state.interpretation.status == "ok"
+    assert at.session_state.interpretation.citations == ["C1"]
+    assert any("Re-planning avoids the lost demand" in m.value for m in at.markdown)
+    assert len(fake_llm.calls) == 5          # parse x2, draft, skeptic, interpreter; reruns repeated none
 
 
 # ---- data and network tabs

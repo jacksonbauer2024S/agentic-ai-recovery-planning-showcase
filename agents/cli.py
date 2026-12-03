@@ -12,6 +12,10 @@
         parse + confirm + draft in one go; --review adds the bounded skeptic loop
   python -m agents.cli review --result work/drafts/<dataset>/<name>/round_1.result.json
         reviews one saved draft and writes round_1.skeptic.json next to it
+  python -m agents.cli interpret --run outputs/<dataset>/<scenario>/sim_results.json [--scenario DIR] [--json]
+        read-only explanation of a finished run, with every number cited to a named deterministic metric
+  python -m agents.cli ask --run outputs/<dataset>/<scenario>/sim_results.json "question" [--scenario DIR] [--json]
+        follow-up question about the same run; what-if requests are sent back to the modeler
 """
 from __future__ import annotations
 
@@ -22,6 +26,7 @@ import time
 from pathlib import Path
 
 from .config import ROOT, settings
+from .interpreter import Interpreter, save_interpretation
 from .llm import LLMClient, LLMUnavailable
 from .modeler import Modeler, save_result, slug
 from .review import review_and_revise, save_review
@@ -125,6 +130,28 @@ def _print_review(review) -> None:
     _print_result(review.result)
 
 
+def _print_interpretation(res) -> None:
+    print(f"\nstatus : {res.status}" + ("  (deterministic fallback)" if res.fallback else ""))
+    print(f"model  : {res.model or '(no model call)'}")
+    if res.question:
+        print(f"question: {res.question}")
+    if res.headline:
+        print(f"\n{res.headline}")
+    for claim in res.claims:
+        refs = ", ".join(claim.evidence_refs) or "no citation"
+        print(f"- {claim.text}\n    evidence: {refs}")
+    if res.caveats:
+        print("\ncaveats:\n  " + "\n  ".join(res.caveats))
+    if res.follow_up_questions:
+        print("\nfollow-up questions:\n  " + "\n  ".join(res.follow_up_questions))
+    if res.evidence:
+        print("\nevidence used:")
+        for ref, text in res.evidence.items():
+            print(f"  [{ref}] {text}")
+    if res.message and res.status != "ok":
+        print(f"\nmessage: {res.message}")
+
+
 def main() -> None:
     p = argparse.ArgumentParser(prog="agents")
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -142,6 +169,15 @@ def main() -> None:
     d.add_argument("--template", required=True)
     r = sub.add_parser("review")
     r.add_argument("--result", required=True, help="a saved round_N.result.json")
+    i = sub.add_parser("interpret")
+    i.add_argument("--run", required=True, help="a sim_results.json file")
+    i.add_argument("--scenario", default=None, help="the scenario folder, for the base/modified model text")
+    i.add_argument("--json", action="store_true", help="print the full result as JSON")
+    q = sub.add_parser("ask")
+    q.add_argument("--run", required=True, help="a sim_results.json file")
+    q.add_argument("question")
+    q.add_argument("--scenario", default=None, help="the scenario folder, for the base/modified model text")
+    q.add_argument("--json", action="store_true", help="print the full result as JSON")
     a = p.parse_args()
 
     if a.cmd == "ping":
@@ -155,6 +191,21 @@ def main() -> None:
                                    message=verdict.message))
         print(f"\nskeptic result: {out}")
         sys.exit(0 if verdict.status == "approved" else 1)
+    if a.cmd in ("interpret", "ask"):
+        interp = Interpreter()
+        try:
+            res = (interp.explain(a.run, a.scenario) if a.cmd == "interpret"
+                   else interp.answer(a.question, a.run, a.scenario))
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as e:
+            print(f"cannot read the run file: {e}", file=sys.stderr)
+            sys.exit(2)
+        path = save_interpretation(res, a.run, interp.work)
+        if a.json:
+            print(res.model_dump_json(indent=2))
+        else:
+            _print_interpretation(res)
+            print(f"\ninterpretation saved: {path}")
+        sys.exit(0 if res.status in ("ok", "needs_modeler") else 1)
     mod = Modeler()
     if a.cmd == "draft":
         res = mod.draft(json.loads(Path(a.template).read_text()), a.dataset)

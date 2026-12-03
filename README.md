@@ -51,9 +51,10 @@ It needs the VT ARC key in `.env` (see `agents/README.md`). The page takes you t
 2. **Clarify:** the modeler asks about anything missing, and you answer.
 3. **Approve:** a pop-up shows how the disruption was understood (text written by code, not by the LLM). Approve it or send a correction.
 4. **Model change and independent review:** the modeler edits the planning model and the simulation; the deterministic checks run; the read-only skeptic approves or rejects against the confirmed template, base files, diff and check facts. A rejection goes back to the modeler as objections for a fresh round, up to the round cap. The page shows what changed, the check results, a one-run preview, the code diff, and the skeptic's verdict.
-5. **Simulate:** runs the twin (normal conditions, no re-plan, re-planned) and shows demand served, lost units, cost and the figure. Simulation is enabled only after skeptic approval.
+5. **Simulate:** runs the twin (normal conditions, no re-plan, re-planned) and shows the results in tabs: headline metrics and cost range, demand served by product and by customer, served-vs-lost and refused orders over time, and supplier mix and order plans. Simulation is enabled only after skeptic approval.
+6. **Explain:** the read-only interpreter explains the run in plain language. Every number is cited to a deterministic fact built from `sim_results.json`, so the text cannot invent a result. Follow-up questions about the logic are answered from the same facts; what-if requests go back to the modeler.
 
-**Not built yet:** the orchestrator's commit and the interpreter's explanation and follow-up questions. The page says so where each would go.
+**Not built yet:** the orchestrator's commit. The page says so where it would go.
 
 Drafts, templates and runs go to `work/` (git-ignored). The offline UI test is `tests/test_ui.py`, which uses scripted LLM replies.
 
@@ -97,6 +98,7 @@ scenario folder: template.json + edited optimization_engine.py + edited world.py
 | `twin/simulation.py` | SupplyNetPy mechanics (network per product, planner in the loop); reads all truth from the world file |
 | `twin/scenarios.py` | the three scenarios, parallel runs, aggregation into `sim_results.json` |
 | `twin/viz.py`, `twin/cli.py` | results figure, command line |
+| `agents/interpreter.py`, `agents/results_facts.py` | read-only, cited plain-language explanation of `sim_results.json` and follow-up questions |
 | `adapters/generated.py`, `adapters/supplygraph.py`, `adapters/brunel.py` | build the three datasets and their `ASSUMPTIONS.md` |
 
 ### Data format (every dataset)
@@ -169,4 +171,4 @@ Re-planning barely helps here: capacity was set at average production (total cap
 PLANT03 is the only plant for about 75% of orders, so its loss cannot be rerouted. PLANT02's families can also be made at PLANT03 and PLANT10, so re-planning recovers fully.
 
 ## Not built yet
-The orchestrator's commit step, the interpreter, SQLite store, transfers between warehouses, and the hard level.
+The orchestrator's commit step, the interpreter's separate auditor, SQLite store, transfers between warehouses, and the hard level.
