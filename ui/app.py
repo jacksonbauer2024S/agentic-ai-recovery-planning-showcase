@@ -293,6 +293,26 @@ def finish_parse(fut: Future) -> None:
         S.stage = "confirm"
 
 
+def submit_report() -> None:
+    """Button callback: start parsing before the form is rendered again (no stale widgets)."""
+    report = S.get("report_text", "").strip()
+    if not report:
+        return
+    S.report = report
+    say("user", report)
+    start_parse()
+
+
+def submit_answer() -> None:
+    """Form callback: start parsing the user's clarification before the next page run."""
+    answer = S.get("answer_text", "").strip()
+    if not answer:
+        return
+    S.answers.append(answer)
+    say("user", answer)
+    start_parse()
+
+
 def start_review() -> None:
     mod, skeptic = Modeler(work=WORK), Skeptic()
     start_job("model change and independent review",
@@ -578,14 +598,10 @@ with tab_plan:
             if not settings().api_key:
                 st.warning("No language model key found. Add VT_ARC_API_KEY to the .env file in the "
                            "repository folder.")
-            report = st.text_area("Describe the disruption in your own words",
+            report = st.text_area("Describe the disruption in your own words", key="report_text",
                                   placeholder="For example: PLANT03 is completely shut down for all of its products "
                                               "from day 15 to day 28, counting days from 1.", height=140)
-            if st.button("Send to the modeler", type="primary", disabled=not report.strip()):
-                S.report = report.strip()
-                say("user", S.report)
-                start_parse()
-                st.rerun()
+            st.button("Send to the modeler", type="primary", disabled=not report.strip(), on_click=submit_report)
 
     # ---- parse running (after a report, an answer or a correction)
     if S.stage == "parsing":
@@ -596,12 +612,8 @@ with tab_plan:
         with st.container(border=True):
             st.markdown("#### Answer the modeler's questions")
             with st.form("answer", clear_on_submit=True):
-                ans = st.text_area("Your answer", height=100)
-                if st.form_submit_button("Send answer", type="primary") and ans.strip():
-                    S.answers.append(ans.strip())
-                    say("user", ans.strip())
-                    start_parse()
-                    st.rerun()
+                st.text_area("Your answer", height=100, key="answer_text")
+                st.form_submit_button("Send answer", type="primary", on_click=submit_answer)
 
     # ---- 3. approve
     if S.stage == "confirm":
@@ -647,8 +659,8 @@ with tab_plan:
                 if ch.get("belief_vs_truth"):
                     st.warning("The planner's belief differs from what really happens:")
                     st.dataframe(changes_table(ch["belief_vs_truth"]), hide_index=True, use_container_width=True)
-                with st.expander("Approved disruption (template.json)"):
-                    st.json(res.template)
+                st.markdown("**Approved disruption (template.json)**")
+                st.json(res.template)
             with t2:
                 st.markdown(f"Model: `{res.model}` · attempts: {len(res.attempts)}")
                 for a in res.attempts:
@@ -703,11 +715,11 @@ with tab_plan:
                             st.markdown("#### Residual risks")
                             st.markdown("\n".join(f"- {r}" for r in v.residual_risks))
                     if len(review.history) > 1:
-                        with st.expander("Review rounds"):
-                            for step in review.history:
-                                st.markdown(f"- Round {step.round}: **{step.skeptic.status}** — {step.skeptic.message}")
-                    with st.expander("Reviewed model versions (sha256)"):
-                        st.json(sk.reviewed_files)
+                        st.markdown("**Review rounds**")
+                        for step in review.history:
+                            st.markdown(f"- Round {step.round}: **{step.skeptic.status}** — {step.skeptic.message}")
+                    st.markdown("**Reviewed model versions (sha256)**")
+                    st.json(sk.reviewed_files)
 
         # ---- 5. simulate (only after the skeptic approves)
         with st.container(border=True):
