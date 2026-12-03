@@ -1,6 +1,7 @@
 # Agents
 
-Built so far: the **modeler** and the read-only **skeptic** (with a bounded review loop). The interpreter and orchestrator plug into the interfaces below.
+Built so far: the **modeler**, the read-only **skeptic** (with a bounded review loop), and the read-only
+**interpreter** (explanation and follow-up questions). The orchestrator plugs into the interfaces below.
 
 ## Setup (Windows PowerShell, from the repository root)
 
@@ -23,7 +24,9 @@ python -m agents.cli model --dataset datasets/small "Our supplier in Taiwan lost
 python -m agents.cli parse --dataset datasets/medium-brunel "PLANT02 is down from day 15 to day 28."
 python -m agents.cli draft --dataset datasets/small --template work/templates/taiwan_capacity_loss.json
 python -m agents.cli review --result work/drafts/small/taiwan_capacity_loss/round_1.result.json
-python -m pytest -q tests/test_modeler.py tests/test_skeptic.py     # offline (scripted LLM)
+python -m agents.cli interpret --run outputs/small/taiwan_capacity_loss/sim_results.json --scenario scenarios/small/taiwan_capacity_loss
+python -m agents.cli ask --run outputs/small/taiwan_capacity_loss/sim_results.json "Which suppliers took over?"
+python -m pytest -q tests/test_modeler.py tests/test_skeptic.py tests/test_interpreter.py     # offline (scripted LLM)
 $env:RUN_LIVE="1"; python -m pytest -q tests/test_modeler.py -k live   # against VT ARC
 ```
 
@@ -48,6 +51,25 @@ Modeler statuses: `ready_for_review`, `check_failed`, `infeasible`, `cannot_expr
 
 Skeptic statuses: `approved`, `rejected`, `invalid` (malformed or ungrounded verdict), `llm_unavailable`.
 The review loop's final statuses: `approved`, `rejected` (round cap), or the modeler/skeptic failure status.
+
+## Interpreter
+
+`agents/interpreter.py` is read-only. `agents/results_facts.py` builds a fact sheet from `sim_results.json`
+with stable ids (`T1`, `C1`, `S1`, `K1`, ...) and named metrics (`lost_units_avoided=206.0`,
+`cost_change=-7,480`, ...): headline metrics, changes versus no re-plan, which suppliers supplied more or fewer
+units, lowest-served products/customers, time to normal, cost-range overlap, and the model changes/hashes. The
+LLM writes plain language only:
+
+| Step | Code | Guarantees |
+|---|---|---|
+| explain | `Interpreter.explain(run, scenario_dir)` -> `InterpretationResult` | every claim cites fact ids; a claim with numbers must name the metric(s) it uses; numbers must match those metrics; metric topic keywords, entity names and signed-change direction are checked; unknown ids that match a real id shape are rejected (prose acronyms like CO2 are allowed); no model change, no re-execution |
+| follow-up | `Interpreter.answer(question, run, ...)` | the full fact sheet is rebuilt every turn (no chat-history drift); what-if/change requests return `needs_modeler` |
+| failure | deterministic fallback | if the model is unavailable or stays invalid, the same facts are rendered as a code-built summary |
+| caching | `run_sha256` + `fact_version` | `explain`/`answer` reuse a saved explanation for the same run; fallbacks and stale fact sheets are not reused |
+
+`save_interpretation()` writes the result under `work/interpretations/<dataset>/` and records its path, never
+into a scenario folder. `python -m agents.cli interpret ... --json` prints the structured result.
+`tests/test_interpreter.py` runs offline with `FakeLLM`; a live check is available with `RUN_LIVE=1`.
 
 ## For the orchestrator (not built here)
 

@@ -14,7 +14,7 @@ This is the contract between the twin and the modeler agent, and the reference t
 5. skeptic reviews: template + base files + diff + check_report.json (not the modeler's reasoning)
 6. python -m twin.cli run --dataset datasets/<d> --scenario scenarios/<d>/<scenario>
                                                      -> sim_results.json + twin_results.png
-7. interpreter explains sim_results.json
+7. the interpreter (`agents/interpreter.py`) explains sim_results.json in plain language, citing deterministic facts
 ```
 
 ## The two files

@@ -35,7 +35,7 @@ A centralized sequential pipeline with review loops, to be assembled in LangGrap
 3. The Modeler drafts edits; deterministic checks run.
 4. The Skeptic approves or returns objections to the Modeler (planned).
 5. The orchestrator commits the scenario and runs the twin (planned; the user triggers the run today).
-6. The Interpreter explains results to the user (planned).
+6. The Interpreter explains results to the user in plain language, with every number cited to a deterministic fact from sim_results.json.
 
 # 6. The agentic loops
 

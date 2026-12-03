@@ -224,3 +224,45 @@ class ReviewResult(BaseModel):
 
     def open_objections(self) -> list[str]:
         return self.skeptic.blocking() if self.skeptic else []
+
+
+# ---------------------------------------------------------------------------------------------------------------
+# Interpreter (sequence step 7 and follow-up questions)
+# ---------------------------------------------------------------------------------------------------------------
+
+
+class InterpreterClaim(BaseModel):
+    """One plain-language statement plus the evidence ids and named metrics it is based on."""
+    model_config = ConfigDict(extra="ignore")
+    text: str
+    evidence_refs: list[str] = Field(default_factory=list)
+    metrics: list[str] = Field(default_factory=list)      # required when the claim contains numbers
+
+
+class InterpreterReply(BaseModel):
+    """What the interpreter LLM returns; every claim must cite ids from the supplied fact sheet."""
+    model_config = ConfigDict(extra="ignore")
+    headline: str = ""
+    claims: list[InterpreterClaim] = Field(default_factory=list)
+    caveats: list[str] = Field(default_factory=list)
+    follow_up_questions: list[str] = Field(default_factory=list)
+    needs_modeler: Optional[str] = None         # set when the question asks for a new plan or a change
+
+
+class InterpretationResult(BaseModel):
+    """A validated explanation or answer. `fallback` marks the deterministic summary used when the LLM fails."""
+    status: Literal["ok", "invalid", "llm_unavailable", "needs_modeler"]
+    dataset: str = ""
+    question: str = ""
+    headline: str = ""
+    claims: list[InterpreterClaim] = Field(default_factory=list)
+    caveats: list[str] = Field(default_factory=list)
+    follow_up_questions: list[str] = Field(default_factory=list)
+    citations: list[str] = Field(default_factory=list)
+    evidence: dict[str, str] = Field(default_factory=dict)     # cited id -> fact text
+    model: str = ""
+    message: str = ""
+    fallback: bool = False
+    run_sha256: str = ""                            # fingerprint of the explained results file
+    fact_version: str = ""                          # fact-sheet version (cache invalidation)
+    saved_path: str = ""                            # where work/interpretations/ holds this result
